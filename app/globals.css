@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --canvas: #f5f4f0;
+  --surface: #ffffff;
+  --ink: #1a1917;
+  --muted: #6b6560;
+  --faint: #9e9890;
+  --line: #e4e1da;
+  --accent: #e8601a;
+  --accent-hover: #c94e12;
+  --success: #2d7a4f;
+}
+
+.dark {
+  --canvas: #1a1917;
+  --surface: #2a2925;
+  --ink: #f5f4f0;
+  --muted: #b3ada5;
+  --faint: #8a847c;
+  --line: #3a3833;
+  --accent: #f2793a;
+  --accent-hover: #e8601a;
+  --success: #5fae7e;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --font-sans: var(--font-dm-sans), var(--font-hind), sans-serif;
+  --font-display: var(--font-sora), var(--font-hind), sans-serif;
+  --font-mono: var(--font-jetbrains), monospace;
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility quiet-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}

@@ -1,0 +1,6 @@
+node_modules/
+.next/
+lib/scaffold/files.json
+lib/scaffold/icons.json
+public/
+convex/_generated/

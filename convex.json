@@ -1,0 +1,5 @@
+{
+  "node": {
+    "externalPackages": ["typescript", "@types/react", "@types/react-dom", "csstype", "react-router", "lucide-react", "motion", "date-fns", "clsx", "zod"]
+  }
+}

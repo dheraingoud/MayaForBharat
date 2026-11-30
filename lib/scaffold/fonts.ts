@@ -1,0 +1,2 @@
+// Web fonts every generated app loads, matching the theme display families.
+export const FONT_LINK = `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@500;700&family=Bricolage+Grotesque:wght@500;700&family=Fraunces:wght@500;700&family=Mukta:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">`;
