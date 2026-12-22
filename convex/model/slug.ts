@@ -13,10 +13,10 @@ export async function appBySlug(ctx: QueryCtx, slug: string) {
   return old && ctx.db.get("apps", old.appId);
 }
 
-export async function freeSlug(ctx: MutationCtx, name: string) {
+export async function freeSlug(ctx: MutationCtx, name: string, own?: string) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || `app-${Math.random().toString(36).slice(2, 6)}`;
   let slug = RESERVED.has(base) ? `${base}-app` : base;
-  while (await appBySlug(ctx, slug)) {
+  while (slug !== own && (await appBySlug(ctx, slug))) {
     slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
   }
   return slug;

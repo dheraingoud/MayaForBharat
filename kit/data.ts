@@ -2,16 +2,19 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 export type Item<Data> = Data & { id: string; createdAt: number };
-type Config = { appId: string; endpoint: string };
-type Snapshot = { items: Item<object>[]; loading: boolean; error: string };
+type Config = { appId: string; endpoint: string; slug?: string };
+type Snapshot = { items: Item<object>[]; loading: boolean; error: string; canEdit: boolean };
 
-const EMPTY: Snapshot = { items: [], loading: false, error: "" };
+const EMPTY: Snapshot = { items: [], loading: false, error: "", canEdit: false };
+const SIGN_IN = "Sign in to continue";
 const store = new Map<string, Snapshot>();
 const listeners = new Set<() => void>();
 
-const config = () => (globalThis as { __MAYA__?: Config }).__MAYA__;
+export const config = () => (globalThis as { __MAYA__?: Config }).__MAYA__;
 
-const privateKey = () => new URLSearchParams(globalThis.location?.search).get("key") ?? "";
+const address = (name: string) => new URLSearchParams(globalThis.location?.search).get(name) ?? "";
+export const privateKey = () => address("key");
+export const accessToken = () => privateKey() || address("member");
 
 const publish = (name: string, next: Partial<Snapshot>) => {
   store.set(name, { ...(store.get(name) ?? EMPTY), ...next });
@@ -38,7 +41,7 @@ export function resetMemoryStore() {
 
 async function request(target: { collection: string } | { id: string }, method = "GET", data?: object) {
   const { appId, endpoint } = config()!;
-  const key = privateKey();
+  const key = accessToken();
   const response = await fetch(`${endpoint}/data?${new URLSearchParams({ app: appId, ...target })}`, {
     method,
     headers: { ...(key && { authorization: `Bearer ${key}` }), ...(data && { "content-type": "application/json" }) },
@@ -52,7 +55,7 @@ async function request(target: { collection: string } | { id: string }, method =
 const current = (name: string) => store.get(name)?.items ?? [];
 
 const ownerOnly = (canEdit: boolean) => {
-  if (!canEdit) throw new Error("Open the private link to change saved entries");
+  if (!canEdit) throw new Error("You can only change your own entries");
 };
 
 type Loose = Record<string, any>;
@@ -60,21 +63,22 @@ type Loose = Record<string, any>;
 export function useCollection<Data extends object = Loose>(name: string, seed: Data[] = []) {
   const [initial] = useState(seed);
   const remote = config() !== undefined;
-  const canEdit = !remote || privateKey() !== "";
   if (!remote && !store.has(name) && initial.length) store.set(name, { ...EMPTY, items: initial.map(record) });
   const snapshot = useSyncExternalStore(subscribe, () => store.get(name) ?? EMPTY, () => EMPTY);
+  const canEdit = !remote || snapshot.canEdit;
 
   useEffect(() => {
     if (!remote) return;
     publish(name, { loading: true, error: "" });
     request({ collection: name })
-      .then((body) => publish(name, { items: body.items.length || (canEdit && !body.publicRead) ? body.items : initial.map(record), loading: false }))
+      .then((body) => publish(name, { items: body.items.length || (accessToken() && !body.publicRead) ? body.items : initial.map(record), loading: false, canEdit: body.canEdit }))
       .catch((error: Error) => {
+        if (error.message === SIGN_IN) return publish(name, { items: [], loading: false });
         if (error.message === "This list is private") return publish(name, { items: initial.map(record), loading: false });
         publish(name, { loading: false, error: error.message });
         dispatchEvent(new CustomEvent("maya-problem", { detail: "Data नहीं खुल पाया, page फिर से खोलें। · Could not load saved data, open the page again." }));
       });
-  }, [name, remote, canEdit, initial]);
+  }, [name, remote, initial]);
 
   const add = useCallback(async (data: Data) => {
     const item = remote

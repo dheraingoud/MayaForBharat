@@ -33,7 +33,7 @@ async function readJson(request: Request): Promise<{ data: unknown } | { error: 
 
 const http = httpRouter();
 
-for (const path of ["/data", "/photo", "/problem"]) {
+for (const path of ["/data", "/photo", "/problem", "/me"]) {
   http.route({ path, method: "OPTIONS", handler: httpAction(async () => new Response(null, { status: 204, headers: CORS })) });
 }
 
@@ -97,6 +97,24 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const { status, body } = await ctx.runMutation(internal.records.keyChange, { ...caller(request), id: param(request, "id") });
     return reply(status, body);
+  }),
+});
+
+http.route({
+  path: "/me",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const member = await ctx.runQuery(internal.members.me, caller(request));
+    return member ? reply(200, member) : reply(401, { error: "Sign in to continue" });
+  }),
+});
+
+http.route({
+  path: "/me",
+  method: "DELETE",
+  handler: httpAction(async (ctx, request) => {
+    await ctx.runMutation(internal.members.leave, caller(request));
+    return reply(200, {});
   }),
 });
 

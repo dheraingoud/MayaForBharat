@@ -15,7 +15,7 @@ const HEADERS = {
   "referrer-policy": "no-referrer",
 };
 
-export type PublishedApp = { appId: string; endpoint: string; name: string; url: string; summary: string; language: string; theme: string; cover: string | null };
+export type PublishedApp = { appId: string; slug: string; endpoint: string; name: string; url: string; summary: string; language: string; theme: string; cover: string | null };
 
 const BRAND: Record<string, string> = { saffron: "#b8430a", forest: "#1d6a42", ocean: "#08607f", rose: "#b0213f", midnight: "#101113" };
 
@@ -78,7 +78,7 @@ export async function publishedPage(appFiles: Record<string, string>, app: Publi
     preview(app),
     FONT_LINK,
     `<style>${inline(await stylesheet(files), "style")}</style>`,
-    `<script>window.__MAYA__ = ${safeJson({ appId: app.appId, endpoint: app.endpoint })};${REPORTER}</script>`,
+    `<script>window.__MAYA__ = ${safeJson({ appId: app.appId, endpoint: app.endpoint, slug: app.slug })};${REPORTER}</script>`,
   ].join("");
   return { status: 200, headers: HEADERS, html: shell(app.name, `<div id="root"></div><script type="module">${inline(bundle.code)}</script>`, head, app.language) };
 }

@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     "public/**",
     "templates/**",
   ]),
-  { files: ["kit/**"], rules: { "@next/next/no-img-element": "off", "@typescript-eslint/no-explicit-any": "off" } },
+  { files: ["kit/**"], rules: { "@next/next/no-img-element": "off", "@next/next/no-location-assign-relative-destination": "off", "@typescript-eslint/no-explicit-any": "off" } },
   { files: ["components/builder/orb/**"], rules: { "react-hooks/set-state-in-effect": "off" } },
   { files: ["convex/pipeline/packages.ts"], rules: { "@typescript-eslint/no-require-imports": "off" } },
 ]);

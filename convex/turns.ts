@@ -17,10 +17,11 @@ async function declareCollections(ctx: MutationCtx, appId: Id<"apps">, files: Re
   const app = await ctx.db.get("apps", appId);
   const planned = briefSchema.safeParse(JSON.parse(app?.brief ?? "null")).data?.collections ?? [];
   const publicCreate = planned.length === 0 || planned.some((collection) => collection.publicRead || collection.publicCreate);
+  const members = planned.some((collection) => collection.members) ? ("own" as const) : undefined;
   const known = await ctx.db.query("collections").withIndex("by_app_name", (q) => q.eq("appId", appId)).take(20);
   for (const name of usedCollections(files)) {
     if (known.some((collection) => collection.name === name)) continue;
-    await ctx.db.insert("collections", { appId, name, publicRead: false, publicCreate });
+    await ctx.db.insert("collections", { appId, name, publicRead: false, publicCreate: publicCreate && !members, members });
   }
 }
 

@@ -11,7 +11,7 @@ export const briefSchema = z.object({
     .min(1)
     .max(4),
   collections: z
-    .array(z.object({ name: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/), publicRead: z.boolean(), publicCreate: z.boolean() }))
+    .array(z.object({ name: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/), publicRead: z.boolean(), publicCreate: z.boolean(), members: z.enum(["own", "read", "shared"]).optional() }))
     .max(6),
 });
 

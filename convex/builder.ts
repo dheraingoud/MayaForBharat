@@ -2,7 +2,7 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { turnKind } from "./schema";
+import { memberMode, turnKind } from "./schema";
 import { visibility } from "./model/access";
 import { requireApp, requireOwner } from "./model/auth";
 import { readFiles, writeFiles } from "./model/files";
@@ -58,7 +58,7 @@ export const approve = mutation({
       theme: v.union(v.literal("saffron"), v.literal("forest"), v.literal("ocean"), v.literal("rose"), v.literal("midnight")),
       summary: v.string(),
       pages: v.array(v.object({ name: v.string(), purpose: v.string(), features: v.optional(v.array(v.string())) })),
-      collections: v.array(v.object({ name: v.string(), publicRead: v.boolean(), publicCreate: v.boolean() })),
+      collections: v.array(v.object({ name: v.string(), publicRead: v.boolean(), publicCreate: v.boolean(), members: memberMode })),
     }),
   },
   handler: async (ctx, { appId, brief }) => {

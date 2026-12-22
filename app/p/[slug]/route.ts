@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const app = await fetchQuery(api.publish.bySlug, { slug, key });
   if (!app) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
   if (app.slug !== slug) return Response.redirect(new URL(`/p/${app.slug}${here.search}`, here), 307);
-  const guarded: Record<string, string> = key || app.locked ? { "cache-control": "private, no-store", "x-robots-tag": "noindex" } : {};
+  const guarded: Record<string, string> = key || app.locked || here.searchParams.has("member") ? { "cache-control": "private, no-store", "x-robots-tag": "noindex" } : {};
   if (app.locked) {
     const { html, status, headers } = lockedPage();
     return new Response(html, { status, headers: { ...headers, ...guarded } });
@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const fresh = JSON.stringify([versionId, name, current, about]);
   let page = cache.get(fresh);
   if (!page) {
-    page = await publishedPage(app.files, { appId, name, ...about, endpoint: CONVEX_SITE, url: `${here.origin}/p/${current}` });
+    page = await publishedPage(app.files, { appId, slug: current, name, ...about, endpoint: CONVEX_SITE, url: `${here.origin}/p/${current}` });
     if (page.status === 200) {
       cache.set(fresh, page);
       if (cache.size > 50) cache.delete(cache.keys().next().value!);

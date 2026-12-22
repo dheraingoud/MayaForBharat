@@ -11,11 +11,12 @@ import { CONVEX_SITE } from "@/lib/convex-site";
 import { parseValue, toCsv } from "@/lib/records";
 import { AlertsButton } from "./alerts-button";
 import { AppLive } from "./app-live";
+import { AppMembers } from "./app-members";
 import { useLanguage } from "./language";
 import { Navigation } from "./navigation";
 
 type Item = Record<string, string | number | boolean | null> & { id: string; createdAt: number };
-const HIDDEN = new Set(["id", "createdAt"]);
+const HIDDEN = new Set(["id", "createdAt", "memberName"]);
 const PHOTO_FIELD = /^(image|photo|picture)$/i;
 const INPUT = "min-w-0 rounded-full bg-canvas px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
 
@@ -53,7 +54,7 @@ function PhotoField({ value, upload, onChange }: { value: string; upload: Upload
 function AddRow({ columns, onAdd, upload }: { columns: string[]; onAdd: (data: Record<string, unknown>) => Promise<unknown>; upload: Upload }) {
   const { t } = useLanguage();
   const [values, setValues] = useState<Record<string, string>>({});
-  const fields = columns.length ? columns : ["name", "price"];
+  const fields = columns.length ? columns : ["title"];
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -121,19 +122,21 @@ export function AppData({ appId }: { appId: Id<"apps"> }) {
         )}
         {problem && <p role="alert" className="text-sm text-accent">{problem}</p>}
         {data && <AppLive data={data} act={act} onError={setProblem} />}
+        {data && <AppMembers appId={appId} act={act} />}
         {!!data?.collections.length && <h2 className="-mb-3 font-display text-xl font-semibold">{t.data.title}</h2>}
         {data?.collections.length === 0 && <p className="text-muted">{t.data.none}</p>}
 
         {data?.collections.map((collection) => {
           const items = collection.items as Item[];
-          const saved = [...new Set(items.flatMap((item) => Object.keys(item)))].filter((key) => !HIDDEN.has(key));
+          const people = collection.members !== undefined;
+          const saved = [...new Set([...items.flatMap((item) => Object.keys(item)), ...collection.fields])].filter((key) => !HIDDEN.has(key));
           const columns = collection.publicRead && !saved.some((key) => PHOTO_FIELD.test(key)) ? [...(saved.length ? saved : ["name", "price"]), "image"] : saved;
           return (
             <section key={collection.name} className="grid gap-3 rounded-[2rem] bg-surface p-6 shadow-[0_18px_44px_-30px_rgb(0_0_0/0.35)]">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-lg font-semibold">{collection.name} <span className="text-sm font-normal text-muted">({items.length})</span></h3>
                 {items.length > 0 && (
-                  <button type="button" onClick={() => download(`${data.app.slug}-${collection.name}`, toCsv([...saved, "date"], items.map((item) => ({ ...item, date: new Date(item.createdAt).toLocaleString("en-IN") }))))}
+                  <button type="button" onClick={() => download(`${data.app.slug}-${collection.name}`, toCsv([...(people ? ["member"] : []), ...saved, "date"], items.map((item) => ({ ...item, member: item.memberName, date: new Date(item.createdAt).toLocaleString("en-IN") }))))}
                     className="flex items-center gap-1.5 rounded-full bg-canvas px-4 py-2 text-xs font-semibold hover:text-accent">
                     <Download className="size-3.5" />
                     {t.data.excel}
@@ -146,6 +149,7 @@ export function AppData({ appId }: { appId: Id<"apps"> }) {
                   <table className="w-full text-sm">
                     <thead className="text-left text-muted">
                       <tr>
+                        {people && <th className="px-2 py-2 font-medium">{t.members.one}</th>}
                         {columns.map((column) => <th key={column} className="px-2 py-2 font-medium">{column}</th>)}
                         <th className="px-2 py-2 font-medium">{t.data.when}</th>
                         <th />
@@ -154,6 +158,7 @@ export function AppData({ appId }: { appId: Id<"apps"> }) {
                     <tbody>
                       {items.map((item) => (
                         <tr key={item.id} className="odd:bg-canvas/60">
+                          {people && <td className="px-2 py-1 font-medium">{item.memberName || t.members.owner}</td>}
                           {columns.map((column) => (
                             <td key={column} className="px-1 py-1">
                               {PHOTO_FIELD.test(column) ? (

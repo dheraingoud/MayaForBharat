@@ -6,6 +6,7 @@ import { action, internalMutation, mutation, query, type MutationCtx } from "./_
 import { holdsKey, visibility } from "./model/access";
 import { requireApp } from "./model/auth";
 import { indianDay } from "./model/day";
+import { fieldsOf } from "./model/fields";
 import { readFiles, writeFiles } from "./model/files";
 import { toItem } from "./model/records";
 import { appBySlug, rename as renameApp } from "./model/slug";
@@ -130,6 +131,7 @@ export const data = query({
     const appId = ctx.db.normalizeId("apps", args.appId);
     if (!appId) throw new ConvexError("App not found");
     const app = await requireApp(ctx, appId);
+    const files = await readFiles(ctx, appId);
     const collections = await ctx.db.query("collections").withIndex("by_app_name", (q) => q.eq("appId", appId)).take(20);
     const week = Array.from({ length: WEEK }, (_, index) => indianDay(Date.now() - (WEEK - 1 - index) * DAY_MS));
     const visits = await ctx.db.query("visits").withIndex("by_app_day", (q) => q.eq("appId", appId).gte("day", week[0])).take(WEEK + 1);
@@ -142,11 +144,16 @@ export const data = query({
       problems: problems.map(({ message, path, count }) => ({ message, path, count })),
       visibility: await visibility(ctx, appId),
       collections: await Promise.all(
-        collections.map(async ({ name, publicRead, publicCreate }) => ({
+        collections.map(async ({ name, publicRead, publicCreate, members }) => ({
           name,
           publicRead,
           publicCreate,
-          items: (await ctx.db.query("records").withIndex("by_app_collection", (q) => q.eq("appId", appId).eq("collection", name)).order("desc").take(200)).map(toItem),
+          members,
+          fields: fieldsOf(files, name),
+          items: await Promise.all((await ctx.db.query("records").withIndex("by_app_collection", (q) => q.eq("appId", appId).eq("collection", name)).order("desc").take(200)).map(async (record) => ({
+            ...toItem(record),
+            ...(members && { memberName: (record.memberId && (await ctx.db.get("members", record.memberId))?.name) ?? "" }),
+          }))),
         })),
       ),
     };

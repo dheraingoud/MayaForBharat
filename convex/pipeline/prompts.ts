@@ -41,6 +41,7 @@ DESIGN
 DATA AND SAFETY
 - Save data with useCollection from @maya/kit. Never use fetch, localStorage or window.location.
 - update and remove work only for people holding the private link, where canEdit is true. In apps visitors can open, show edit, delete and mark-as-done controls only when canEdit is true. In private apps show them always.
+- When a list in the plan has "members", people sign in through MAYA. Wrap everything that needs them in <MemberGate> and put <MemberMenu /> in the PageHeader actions. Pages open to everyone stay outside the gate. A member automatically sees only what they may see: never filter by person, never ask for a name or email to identify them, never write a login form. Entries carry memberName and mine; show edit controls only when canEdit is true and mine is not false. The owner posts to "read" lists inside the app through the private link: use <RecordBook> for them, or your own design with an add form shown only when canEdit is true.
 - useCollection items load after the first render, and start empty in private apps: give every list a useful empty state.
 - For every customer order, booking or enquiry use OrderForm from @maya/kit: it already collects and validates name, phone and note. Put extra choices inside it as children, keep their values in state, and merge them with the order in onSubmit. Never write your own name or phone inputs.
 - Never build forms that ask for passwords, card, bank or ID numbers. Never imitate a bank, government body or another company.
@@ -58,11 +59,13 @@ const NOTES = `Using the kit:
 - BarChart data is { name, value }[]. Plot data is series: Series[].`;
 
 const reference = (brief: Brief) => {
+  const members = ["Example member page:", examplePages["src/pages/Members.tsx"]];
   const lab = ["Example interactive tool page:", examplePages["src/pages/Lab.tsx"]];
   const tracker = ["Example record-keeping page:", examplePages["src/pages/Tracker.tsx"]];
   const booking = ["Example booking page:", examplePages["src/pages/Booking.tsx"]];
   const shop = ["Example storefront page:", sampleApp["src/pages/Shop.tsx"]];
   if (brief.collections.length === 0) return lab;
+  if (brief.collections.some((list) => list.members)) return members;
   if (brief.collections.some((list) => list.publicCreate)) return /book|appoint|slot|reserv/i.test(JSON.stringify(brief.collections)) ? booking : shop;
   return brief.collections.some((list) => list.publicRead) ? shop : tracker;
 };
@@ -89,7 +92,8 @@ There is no server code and no external API: everything computes in the browser 
 For shops, the owner reads orders and bookings in the MAYA dashboard, so never plan an owner-only, admin or login page.
 Theme: saffron (warm shops, food), forest (grocery, health), ocean (services, finance), rose (beauty, fashion), midnight (technical, learning, developer tools).
 A collection is a list the app saves; plan none if nothing must be saved. publicRead: visitors may see it. publicCreate: visitors may add to it. Customer details are never publicRead.
-When the app is for one person, a family or a team (expenses, khata, habits, notes, tasks, stock, staff), set publicRead and publicCreate to false on every list: the whole app then opens only with a private link, and there people can add, edit and delete. Plan those edit and delete actions. Never plan a login page or passwords.`;
+When the app is for one person, a family or a team (expenses, khata, habits, notes, tasks, stock, staff), set publicRead and publicCreate to false on every list: the whole app then opens only with a private link, and there people can add, edit and delete. Plan those edit and delete actions. Never plan a login page or passwords.
+When different people each need their own data or account (students of a class, gym or club members, patients, customers with an order history, a loyalty card), set "members" on those lists and publicRead and publicCreate to false. own: each person sees and changes only their own entries. read: signed-in people read what the owner posts. shared: signed-in people see everyone's entries and change their own, for a group chat or notice wall. MAYA provides the sign-in. Leave members out when visitors need no account: an ordinary shop or booking page takes orders without sign-in.`;
 
 export const generatePrompt = (idea: string, brief: Brief) => `Owner's idea: ${idea}
 

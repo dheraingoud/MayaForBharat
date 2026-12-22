@@ -8,3 +8,4 @@ export * from "./sections";
 export * from "./data-blocks";
 export * from "./data";
 export * from "./records";
+export * from "./members";

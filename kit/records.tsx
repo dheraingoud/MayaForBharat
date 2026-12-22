@@ -74,6 +74,7 @@ export function RecordBook({ collection, fields, title, addLabel = say("Add", "�
   const ticks = fields.filter((field) => field.type === "yesno");
   const texts = fields.filter((field) => ![photo, money, ...ticks].includes(field));
   const [heading, ...details] = texts;
+  const editable = (item: Entry) => canEdit && item.mine !== false;
   const order = fields.find((field) => field.type === "date")?.name ?? "createdAt";
   const choices = fields.find((field) => field.name === filterBy)?.options ?? [];
   const shown = items
@@ -110,15 +111,15 @@ export function RecordBook({ collection, fields, title, addLabel = say("Add", "�
           {shown.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
               {ticks.map((field) => (
-                <input key={field.name} type="checkbox" aria-label={`${field.label}: ${heading ? show(heading, item[heading.name]) : ""}`} checked={item[field.name] === true} disabled={!canEdit} onChange={(event) => void update(item.id, { [field.name]: event.target.checked })} className="size-5 shrink-0 accent-brand" />
+                <input key={field.name} type="checkbox" aria-label={`${field.label}: ${heading ? show(heading, item[heading.name]) : ""}`} checked={item[field.name] === true} disabled={!editable(item)} onChange={(event) => void update(item.id, { [field.name]: event.target.checked })} className="size-5 shrink-0 accent-brand" />
               ))}
               {photo && !!item[photo.name] && <img src={String(item[photo.name])} alt="" className="size-12 shrink-0 rounded-xl object-cover" />}
               <div className="min-w-32 flex-1">
                 {heading && <p className={cx("font-medium break-words", ticks.length > 0 && ticks.every((field) => item[field.name] === true) && "text-muted line-through")}>{show(heading, item[heading.name])}</p>}
-                <p className="text-sm break-words text-muted">{details.map((field) => show(field, item[field.name])).filter(Boolean).join(" · ")}</p>
+                <p className="text-sm break-words text-muted">{[item.memberName, ...details.map((field) => show(field, item[field.name]))].filter(Boolean).join(" · ")}</p>
               </div>
               {money && <strong className="tabular-nums">{show(money, item[money.name])}</strong>}
-              {canEdit && (
+              {editable(item) && (
                 <div className="flex gap-1">
                   <Button size="sm" variant="ghost" onClick={() => setEditing(item)}>{say("Edit", "बदलें")}</Button>
                   <Button size="sm" variant="ghost" onClick={() => confirm(say("Delete this entry?", "यह entry हटाएं?")) && void remove(item.id)}>{say("Delete", "हटाएं")}</Button>

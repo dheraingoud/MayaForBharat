@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EOL = String.fromCharCode(10);
-const DOCUMENTED = ["ui.tsx", "layout.tsx", "controls.tsx", "charts.tsx", "blocks.tsx", "sections.tsx", "data-blocks.tsx", "data.ts", "records.tsx"];
+const DOCUMENTED = ["ui.tsx", "layout.tsx", "controls.tsx", "charts.tsx", "blocks.tsx", "sections.tsx", "data-blocks.tsx", "data.ts", "records.tsx", "members.tsx"];
 
 const read = (directory, prefix) =>
   readdirSync(directory).sort().flatMap((name) => {

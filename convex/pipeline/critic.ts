@@ -7,7 +7,7 @@ import type { Files } from "./workspace";
 
 const RUBRIC = `You are the strict product reviewer of a small web app. Call submit_review once.
 Compare the code with the promised features. Report a promised feature only if it is absent, faked, static where it must respond to input, or unreachable.
-Components imported from @maya/kit are complete and tested. <RecordBook> already lets people add, search, filter by its filterBy field, edit, delete, tick yes/no fields and attach photos, and shows an empty state. <OrderForm> collects name, phone and note and confirms. <ProductGrid>, <CartSheet>, <DataTable> and charts work as given.
+Components imported from @maya/kit are complete and tested. <RecordBook> already lets people add, search, filter by its filterBy field, edit, delete, tick yes/no fields and attach photos, and shows an empty state. <OrderForm> collects name, phone and note and confirms. <ProductGrid>, <CartSheet>, <DataTable> and charts work as given. <MemberGate> and <MemberMenu> are the complete sign-in and sign-out, and the server already limits each member to what they may see.
 Each item: the page file, what is missing, and what to build, in one or two sentences. At most 5, most important first.
 Quote the promised feature in each item. Never report anything that was not promised: no extra options, edge cases, style taste, wording or accessibility. If every promised feature works, submit an empty list.`;
 

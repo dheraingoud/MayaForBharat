@@ -23,3 +23,11 @@
 
 ## Not now
 Teams, analytics by page or place, automatic fixing without the owner's tap.
+
+## Members (step 4)
+- Apps never collect passwords. "Sign in" opens MAYA's `/join/<name>` page, which uses MAYA's own sign-in, asks once before sharing the person's name and email with that app's owner, and returns them with a token for that app only.
+- Published pages cannot store anything, so the token stays in the address, like the private link. It lasts 90 days and signing in again is one tap.
+- A list has one of three member modes. `own`: each person sees and changes only their entries. `read`: members read what the owner posts. `shared`: members see everyone's entries and change their own. No mode means today's public or private rules.
+- Lists that show one member another person's words (`read`, `shared`) make the app ask the owner before letting someone in. The owner can change that, and can remove a member, which ends their access at once and keeps their entries.
+- Other members see only a first name. Email is visible to the owner only.
+- Not now: member photo uploads, roles, invitations, passwords or phone codes.
