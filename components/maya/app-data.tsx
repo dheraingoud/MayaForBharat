@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { uploadPhoto } from "@/kit/photos";
+import { CONVEX_SITE } from "@/lib/convex-site";
 import { parseValue, toCsv } from "@/lib/records";
 import { PrivateLink } from "../builder/private-link";
 import { AlertsButton } from "./alerts-button";
@@ -98,7 +99,7 @@ export function AppData({ appId }: { appId: Id<"apps"> }) {
     setProblem("");
     try {
       const key = data?.app.accessKey ?? (await privateKey({ appId }));
-      return await uploadPhoto(file, { appId, key, endpoint: process.env.NEXT_PUBLIC_CONVEX_SITE_URL! });
+      return await uploadPhoto(file, { appId, key, endpoint: CONVEX_SITE });
     } catch (error) {
       setProblem((error as Error).message);
     }

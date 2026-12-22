@@ -1,6 +1,7 @@
 // Serves a published app by its slug.
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
+import { CONVEX_SITE } from "@/lib/convex-site";
 import { lockedPage, publishedPage } from "@/lib/publish/page";
 
 const cache = new Map<string, Awaited<ReturnType<typeof publishedPage>>>();
@@ -18,7 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
   let page = cache.get(app.versionId);
   if (!page) {
-    page = await publishedPage(app.files, app.name, { appId: app.appId, endpoint: process.env.NEXT_PUBLIC_CONVEX_SITE_URL! });
+    page = await publishedPage(app.files, app.name, { appId: app.appId, endpoint: CONVEX_SITE });
     if (page.status === 200) {
       cache.set(app.versionId, page);
       if (cache.size > 50) cache.delete(cache.keys().next().value!);
