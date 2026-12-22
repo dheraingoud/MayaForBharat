@@ -8,8 +8,8 @@ import { action } from "./_generated/server";
 import { MODEL_ROLES, NO_THINKING } from "./llm/models";
 import { createNim } from "./llm/nim";
 
-const RUBRIC = `You review a phone screenshot of a small shop's app. Call submit_review once.
-List only defects a customer would notice: overlapping or cut off text, unreadable contrast, horizontal overflow,
+const RUBRIC = `You review a phone screenshot of a small web app. Call submit_review once.
+List only defects a user would notice: overlapping or cut off text, unreadable contrast, horizontal overflow,
 broken or empty sections, placeholder or lorem text, untranslated text, controls too small to tap.
 Each issue names the visible element and the fix in one sentence. At most 4. If the screen is acceptable, submit an empty list.
 A tile showing one large letter is the intended placeholder for a product without a photo: never report it.

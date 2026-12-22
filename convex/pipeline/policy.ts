@@ -6,9 +6,12 @@ type Collection = { name: string; publicCreate: boolean };
 const BANNED: [RegExp, string][] = [
   [/\b(localStorage|sessionStorage|indexedDB)\b|document\.cookie/, "browser storage does not work here; save with useCollection"],
   [/\bfetch\s*\(|\b(XMLHttpRequest|WebSocket|EventSource)\b/, "network calls are not allowed; save with useCollection"],
+  [/\b(window|document|globalThis)\.location\b|\blocation\.href\b|\bdocument\.URL\b/, "never read or set the page address, it can hold a private key; use Link or an <a> with a fixed href"],
   [/type=\{?["']password["']/, "password fields are not allowed"],
 ];
 const COLLECTION_CALL = /\buseCollection\b[^("'`;]*\(\s*["'`]([^"'`]*)["'`]/g;
+const RECORD_BOOK = /<RecordBook\b[^>]*?\bcollection=[{]?["'`]([\w-]+)["'`]/g;
+const RECORD_BOOK_CONSTANT = /<RecordBook\b[^>]*?\bcollection=[{]([A-Za-z_]\w*)[}]/g;
 const TOP_LEVEL_HOOK = /^(?:export\s+)?(?:(?:const|let|var)\s+[^=\n]+=\s*)?(use[A-Z]\w*)\s*(?:<[^>\n]*>)?\(/gm;
 const NAME = /^[a-z][a-z0-9_-]{0,39}$/;
 const TEXT_CONSTANT = /\bconst\s+([A-Za-z_]\w*)(?:\s*:\s*string)?\s*=\s*["'`]([\w-]+)["'`]/g;
@@ -19,7 +22,8 @@ export function usedCollections(files: Files): string[] {
   const constants = new Map([...code.matchAll(TEXT_CONSTANT)].map((match) => [match[1], match[2]]));
   const names = [
     ...[...code.matchAll(COLLECTION_CALL)].map((match) => match[1]),
-    ...[...code.matchAll(COLLECTION_BY_CONSTANT)].map((match) => constants.get(match[1]) ?? ""),
+    ...[...code.matchAll(RECORD_BOOK)].map((match) => match[1]),
+    ...[...code.matchAll(COLLECTION_BY_CONSTANT), ...code.matchAll(RECORD_BOOK_CONSTANT)].map((match) => constants.get(match[1]) ?? ""),
   ];
   return [...new Set(names)].filter((name) => NAME.test(name));
 }
@@ -35,7 +39,7 @@ export function policy(files: Files, planned: Collection[] | null): string[] {
   if (!planned) return errors;
   const used = usedCollections(files);
   const code = Object.values(files).join(String.fromCharCode(10));
-  const named = (name: string) => /\buseCollection\b/.test(code) && new RegExp(`["'\`]${name}["'\`]`).test(code);
+  const named = (name: string) => /\b(useCollection|RecordBook)\b/.test(code) && new RegExp(`["'\`]${name}["'\`]`).test(code);
   return [
     ...errors,
     ...planned

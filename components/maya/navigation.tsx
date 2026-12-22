@@ -22,9 +22,11 @@ export function Navigation() {
         </div>
         <div className="flex items-center gap-2">
           <LanguageToggle />
-          <Link href="/dashboard" aria-label={t.nav.apps} className="rounded-full bg-canvas p-2 transition hover:text-accent md:hidden">
-            <LayoutGrid className="size-4" />
-          </Link>
+          <Show when="signed-in">
+            <Link href="/dashboard" aria-label={t.nav.apps} className="rounded-full bg-canvas p-2 transition hover:text-accent md:hidden">
+              <LayoutGrid className="size-4" />
+            </Link>
+          </Show>
           <button
             type="button"
             aria-label={t.nav.theme}

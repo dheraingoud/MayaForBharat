@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { readFiles, writeFiles } from "./model/files";
+import { launch, startWaiting } from "./model/launch";
 import { rollBack } from "./model/recover";
 import { briefSchema } from "./pipeline/brief";
 import { usedCollections } from "./pipeline/policy";
@@ -13,10 +14,13 @@ const turnId = { turnId: v.id("turns") };
 const filesArg = v.record(v.string(), v.string());
 
 async function declareCollections(ctx: MutationCtx, appId: Id<"apps">, files: Record<string, string>) {
+  const app = await ctx.db.get("apps", appId);
+  const planned = briefSchema.safeParse(JSON.parse(app?.brief ?? "null")).data?.collections ?? [];
+  const publicCreate = planned.length === 0 || planned.some((collection) => collection.publicRead || collection.publicCreate);
   const known = await ctx.db.query("collections").withIndex("by_app_name", (q) => q.eq("appId", appId)).take(20);
   for (const name of usedCollections(files)) {
     if (known.some((collection) => collection.name === name)) continue;
-    await ctx.db.insert("collections", { appId, name, publicRead: false, publicCreate: true });
+    await ctx.db.insert("collections", { appId, name, publicRead: false, publicCreate });
   }
 }
 
@@ -29,11 +33,8 @@ async function startReview(ctx: MutationCtx, appId: Id<"apps">) {
   const app = await ctx.db.get("apps", appId);
   const brief = briefSchema.safeParse(JSON.parse(app?.brief ?? "null"));
   if (!brief.success || brief.data.pages.every((page) => page.features.length === 0)) return;
-  const turnId = await ctx.db.insert("turns", {
-    appId, kind: "review", request: "Check every feature", status: "running", events: [], errors: [], stopRequested: false, lastProgressAt: Date.now(),
-  });
   await ctx.db.insert("messages", { appId, role: "maya", text: CHECKING[brief.data.language] });
-  await ctx.scheduler.runAfter(0, internal.run.build, { turnId });
+  await launch(ctx, { appId, kind: "review", request: "Check every feature" });
 }
 
 export const context = internalQuery({
@@ -86,6 +87,7 @@ export const finish = internalMutation({
     const turn = await ctx.db.get("turns", turnId);
     if (!turn || turn.status !== "running") return;
     await ctx.db.patch("turns", turnId, { status, errors: errors.slice(0, 12), lastProgressAt: Date.now() });
+    await startWaiting(ctx);
     await ctx.db.insert("messages", { appId: turn.appId, role: "maya", text: message });
     if (files) await writeFiles(ctx, turn.appId, files);
     if (brief) await ctx.db.patch("apps", turn.appId, { brief });
@@ -107,10 +109,7 @@ export const polish = internalMutation({
     const latest = await ctx.db.query("turns").withIndex("by_app", (q) => q.eq("appId", appId)).order("desc").first();
     if (latest?.status === "running") return;
     const request = issues.join(String.fromCharCode(10)).slice(0, 2000);
-    const turnId = await ctx.db.insert("turns", {
-      appId, kind: "fix", request, status: "running", events: [], errors: [], stopRequested: false, lastProgressAt: Date.now(),
-    });
-    await ctx.scheduler.runAfter(0, internal.run.build, { turnId });
+    await launch(ctx, { appId, kind: "fix", request });
   },
 });
 
@@ -120,12 +119,14 @@ export const sweep = internalMutation({
     const stalled = await ctx.db
       .query("turns")
       .withIndex("by_status", (q) => q.eq("status", "running").lt("lastProgressAt", Date.now() - STALL_MS))
+      .filter((q) => q.neq(q.field("waiting"), true))
       .take(50);
     for (const turn of stalled) {
       await ctx.db.patch("turns", turn._id, { status: "failed", errors: ["Stopped responding"] });
       await ctx.db.insert("messages", { appId: turn.appId, role: "maya", text: "That took too long. Please try again." });
       if (turn.kind !== "plan") await rollBack(ctx, turn.appId, "failed");
     }
+    await startWaiting(ctx);
     return stalled.length;
   },
 });

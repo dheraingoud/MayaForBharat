@@ -86,6 +86,16 @@ export function Hero({ onBuild, transcribe }: { onBuild: (idea: string) => void;
           </button>
         </div>
       </form>
+
+      <div className="flex max-w-xl flex-wrap items-center justify-center gap-2">
+        <p className="w-full text-xs text-muted">{t.hero.examples}</p>
+        {t.hero.ideas.map((example) => (
+          <button key={example.label} type="button" onClick={() => setIdea(example.idea)}
+            className="rounded-full bg-surface px-4 py-2 text-sm text-ink transition hover:text-accent active:scale-[0.98]">
+            {example.label}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

@@ -1,7 +1,9 @@
 // Collections and records: owner functions plus the internals behind the public API.
 import { ConvexError, v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { holdsKey } from "./model/access";
 import { requireApp } from "./model/auth";
 import { cleanRecord, COLLECTION, LIMITS, toItem, type RecordData } from "./model/records";
 
@@ -73,30 +75,80 @@ export const remove = mutation({
 
 const outcome = (status: number, body: object) => ({ status, body });
 
+const caller = { app: v.string(), key: v.optional(v.string()) };
+
+async function openApp(ctx: QueryCtx, id: string, key?: string) {
+  const appId = ctx.db.normalizeId("apps", id);
+  const app = appId && (await ctx.db.get("apps", appId));
+  return app ? { app, appId, full: holdsKey(app, key) } : null;
+}
+
+async function alertOwner(ctx: MutationCtx, app: Doc<"apps">, collection: string) {
+  if (Date.now() - (app.alertedAt ?? 0) < LIMITS.alertEveryMs) return;
+  const device = await ctx.db.query("devices").withIndex("by_owner", (q) => q.eq("ownerId", app.ownerId)).first();
+  if (!device) return;
+  await ctx.db.patch("apps", app._id, { alertedAt: Date.now() });
+  await ctx.scheduler.runAfter(0, internal.push.send, { ownerId: app.ownerId, appId: app._id, title: app.name, body: `New: ${collection}` });
+}
+
+async function answer(work: () => Promise<{ status: number; body: object }>) {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof ConvexError) return outcome(400, { error: error.data });
+    throw error;
+  }
+}
+
 export const publicList = internalQuery({
-  args: { app: v.string(), collection: v.string() },
-  handler: async (ctx, { app, collection }) => {
-    const appId = ctx.db.normalizeId("apps", app);
-    if (!appId || !(await ctx.db.get("apps", appId))) return outcome(404, { error: "App not found" });
-    if (!(await rules(ctx, appId, collection))?.publicRead) return outcome(403, { error: "This list is private" });
-    return outcome(200, { items: (await rows(ctx, appId, collection).take(500)).map(toItem) });
+  args: { ...caller, collection: v.string() },
+  handler: async (ctx, { app, key, collection }) => {
+    const target = await openApp(ctx, app, key);
+    if (!target) return outcome(404, { error: "App not found" });
+    const publicRead = !!(await rules(ctx, target.appId, collection))?.publicRead;
+    if (!target.full && !publicRead) return outcome(403, { error: "This list is private" });
+    const items = target.full
+      ? (await rows(ctx, target.appId, collection).order("desc").take(LIMITS.fullList)).reverse()
+      : await rows(ctx, target.appId, collection).take(500);
+    return outcome(200, { items: items.map(toItem), publicRead });
   },
 });
 
 export const publicCreate = internalMutation({
-  args: { app: v.string(), collection: v.string(), data: v.any() },
-  handler: async (ctx, { app, collection, data }) => {
-    const appId = ctx.db.normalizeId("apps", app);
-    if (!appId || !(await ctx.db.get("apps", appId))) return outcome(404, { error: "App not found" });
-    if (!(await rules(ctx, appId, collection))?.publicCreate) return outcome(403, { error: "This list does not accept entries" });
-    const recent = await rows(ctx, appId, collection).order("desc").take(LIMITS.publicPerMinute);
-    const busy = recent.length === LIMITS.publicPerMinute && recent.at(-1)!._creationTime > Date.now() - 60_000;
-    if (busy) return outcome(429, { error: "Too many requests. Try again in a minute" });
-    try {
-      return outcome(201, { item: await insert(ctx, appId, collection, cleanRecord(data)) });
-    } catch (error) {
-      if (error instanceof ConvexError) return outcome(400, { error: error.data });
-      throw error;
+  args: { ...caller, collection: v.string(), data: v.any() },
+  handler: async (ctx, { app, key, collection, data }) => {
+    const target = await openApp(ctx, app, key);
+    if (!target) return outcome(404, { error: "App not found" });
+    if (!COLLECTION.test(collection)) return outcome(403, { error: "This list does not accept entries" });
+    if (!target.full) {
+      if (!(await rules(ctx, target.appId, collection))?.publicCreate) return outcome(403, { error: "This list does not accept entries" });
+      const recent = await rows(ctx, target.appId, collection).order("desc").take(LIMITS.publicPerMinute);
+      const busy = recent.length === LIMITS.publicPerMinute && recent.at(-1)!._creationTime > Date.now() - 60_000;
+      if (busy) return outcome(429, { error: "Too many requests. Try again in a minute" });
     }
+    return answer(async () => {
+      const item = await insert(ctx, target.appId, collection, cleanRecord(data));
+      if (!target.full) await alertOwner(ctx, target.app, collection);
+      return outcome(201, { item });
+    });
+  },
+});
+
+export const keyChange = internalMutation({
+  args: { ...caller, id: v.string(), patch: v.optional(v.any()) },
+  handler: async (ctx, { app, key, id, patch }) => {
+    const target = await openApp(ctx, app, key);
+    if (!target?.full) return outcome(403, { error: "Open the private link to change this" });
+    const recordId = ctx.db.normalizeId("records", id);
+    const record = recordId && (await ctx.db.get("records", recordId));
+    if (!record || record.appId !== target.appId) return outcome(404, { error: "Entry not found" });
+    if (patch === undefined) {
+      await ctx.db.delete("records", record._id);
+      return outcome(200, {});
+    }
+    return answer(async () => {
+      await ctx.db.patch("records", record._id, { data: cleanRecord({ ...record.data, ...cleanRecord(patch) }) });
+      return outcome(200, {});
+    });
   },
 });

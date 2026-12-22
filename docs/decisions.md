@@ -17,6 +17,20 @@
 - Tool input arrives in one delta per call, not token by token. The preview updates per finished file.
 - Kimi and GLM stay out of the registry until they respond. Every model call needs a first-token timeout with fallback.
 
+## Generator choice (race 2026-12-22, `scripts/race.ts`, two whole apps, errors before any repair)
+| model | first try | total |
+|---|---|---|
+| thinkingmachines/inkling-2-mini (reasoning low) | 0, 0, 0, 0, 0, 1, 2 errors | 29-91s |
+| nvidia/nemotron-3.5-super-vl-120b-a12b | 2 and 3 errors | 31-43s |
+| nvidia/nemotron-3.5-lightning-30b-a3b | 14 and 15 errors | 66-80s |
+| poolside/laguna-xs-2.1 | 2 and 11 errors | timed out at 170s |
+| inkling-2-small, minimax-m3.1-flash, glm-5.3-flash, kimi-k3.1-pro, qwen4-35b-a3b | overloaded or no usable answer | - |
+
+- inkling-2-mini calls plan and refuse together, so it never plans; nemotron-super plans in 8-12s and refuses banned ideas correctly.
+- inkling-2-mini ignores `enable_thinking`; it needs `reasoning_effort: low`.
+- One inkling run called finish without writing, so finish is refused until something is written.
+- RecordBook, examples matched to the plan and spelled-out prop values cut super's expense app from 104s and 23 errors to 31s and 3.
+
 ## Environment
 - Dev port is 4000.
 - Convex runs as a local deployment. app-maya's Convex URL and deploy key are deliberately not copied.

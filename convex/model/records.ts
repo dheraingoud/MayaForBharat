@@ -3,7 +3,7 @@ import { ConvexError } from "convex/values";
 
 export type RecordData = Record<string, string | number | boolean | null>;
 
-export const LIMITS = { keys: 40, string: 2000, bytes: 8000, perCollection: 2000, publicPerMinute: 30 };
+export const LIMITS = { keys: 40, string: 2000, bytes: 8000, perCollection: 2000, publicPerMinute: 30, fullList: 1000, alertEveryMs: 30_000 };
 const RESERVED = new Set(["id", "createdAt"]);
 const KEY = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 export const COLLECTION = /^[a-z][a-z0-9_-]{0,39}$/;

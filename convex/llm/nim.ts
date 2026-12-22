@@ -3,7 +3,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createKeyPool, readNvidiaKeys, type KeyPool } from "./keys";
 
 export const NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
-const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const RETRYABLE = new Set([429, 500, 502, 503, 504, 529]);
 const COOLDOWN_MS = 20_000;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

@@ -22,11 +22,16 @@ export default defineSchema({
     summary: v.optional(v.string()),
     calls: v.optional(v.number()),
     lastProgressAt: v.number(),
+    waiting: v.optional(v.boolean()),
   })
     .index("by_app", ["appId"])
     .index("by_status", ["status", "lastProgressAt"]),
   messages: defineTable({ appId: v.id("apps"), role: v.union(v.literal("owner"), v.literal("maya")), text: v.string() }).index("by_app", ["appId"]),
   versions: defineTable({ appId: v.id("apps"), note: v.string(), snapshot: v.string() }).index("by_app", ["appId"]),
+  devices: defineTable({ ownerId: v.string(), endpoint: v.string(), p256dh: v.string(), auth: v.string() }).index("by_owner", ["ownerId"]).index("by_endpoint", ["endpoint"]),
+  nightly: defineTable({ day: v.string(), idea: v.string(), status: v.string(), seconds: v.number(), errors: v.array(v.string()) }).index("by_day", ["day"]),
+  photos: defineTable({ appId: v.id("apps"), storageId: v.id("_storage") }).index("by_app", ["appId"]),
+  usage: defineTable({ ownerId: v.string(), day: v.string(), kind: v.string(), count: v.number() }).index("by_owner_day", ["ownerId", "day", "kind"]),
   apps: defineTable({
     ownerId: v.string(),
     name: v.string(),
@@ -35,6 +40,8 @@ export default defineSchema({
     status: appStatus,
     brief: v.optional(v.string()),
     publishedVersion: v.optional(v.id("versions")),
+    accessKey: v.optional(v.string()),
+    alertedAt: v.optional(v.number()),
   })
     .index("by_owner", ["ownerId"])
     .index("by_slug", ["slug"]),

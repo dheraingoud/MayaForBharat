@@ -1,6 +1,7 @@
 "use node";
 // Turns a short recording into text with a NIM audio model.
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { action } from "./_generated/server";
 import { MODEL_ROLES } from "./llm/models";
 import { NIM_BASE_URL, rotatingFetch, sharedPool } from "./llm/nim";
@@ -10,9 +11,8 @@ const MAX_BASE64 = 1_400_000;
 export const transcribe = action({
   args: { audio: v.string() },
   handler: async (ctx, { audio }): Promise<string> => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity && !process.env.MAYA_DEV_OWNER) throw new ConvexError("Sign in to continue");
     if (audio.length === 0 || audio.length > MAX_BASE64) throw new ConvexError("Record up to 30 seconds");
+    await ctx.runMutation(internal.usage.voice, {});
 
     const send = rotatingFetch(sharedPool());
     const response = await send(`${NIM_BASE_URL}/chat/completions`, {

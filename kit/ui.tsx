@@ -17,8 +17,8 @@ const BUTTON = {
 };
 const SIZE = { sm: "h-8 px-3 text-sm", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-base" };
 
-export function Button({ variant = "primary", size = "md", className, type = "button", icon, children, ...props }: ComponentProps<"button"> & { variant?: keyof typeof BUTTON; size?: keyof typeof SIZE; icon?: ReactNode }) {
-  return <button type={type} className={cx("inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium transition focus-visible:ring-3 focus-visible:ring-brand/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50", BUTTON[variant], SIZE[size], className)} {...props}>{icon}{children}</button>;
+export function Button({ variant = "primary", size = "md", className, type = "button", icon, children, ...props }: ComponentProps<"button"> & { variant?: keyof typeof BUTTON | (string & {}); size?: keyof typeof SIZE; icon?: ReactNode }) {
+  return <button type={type} className={cx("inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium transition focus-visible:ring-3 focus-visible:ring-brand/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50", BUTTON[variant as keyof typeof BUTTON] ?? BUTTON.ghost, SIZE[size], className)} {...props}>{icon}{children}</button>;
 }
 
 export function Card({ title, description, className, children }: { title?: ReactNode; description?: ReactNode; className?: string; children?: ReactNode }) {
@@ -76,8 +76,8 @@ export function Select({ label, error, options, className, ...props }: Component
 
 const TONE = { neutral: "bg-bg text-muted", brand: "bg-brand/10 text-brand", success: "bg-green-100 text-green-800", danger: "bg-red-100 text-red-800" };
 
-export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE; children: ReactNode }) {
-  return <span className={cx("inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-medium", TONE[tone])}>{children}</span>;
+export function Badge({ tone = "neutral", className, children }: { tone?: keyof typeof TONE | (string & {}); className?: string; children: ReactNode }) {
+  return <span className={cx("inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-medium", TONE[tone as keyof typeof TONE] ?? TONE.neutral, className)}>{children}</span>;
 }
 
 export function Dialog({ open, onClose, title, side = false, children }: { open: boolean; onClose: () => void; title: string; side?: boolean; children: ReactNode }) {

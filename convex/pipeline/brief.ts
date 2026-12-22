@@ -15,4 +15,21 @@ export const briefSchema = z.object({
     .max(6),
 });
 
+const unpack = (value: unknown) => {
+  if (typeof value !== "string" || !/^\s*\[/.test(value)) return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+
+export function readPlan(calls: { toolName: string; input: unknown }[]): Brief | null {
+  if (calls.length !== 1) throw new Error("The planner gave no clear answer");
+  const [{ toolName, input }] = calls;
+  if (toolName === "refuse") return null;
+  const plan = input as Record<string, unknown>;
+  return briefSchema.parse({ ...plan, pages: unpack(plan.pages), collections: unpack(plan.collections) ?? [] });
+}
+
 export type Brief = z.infer<typeof briefSchema>;

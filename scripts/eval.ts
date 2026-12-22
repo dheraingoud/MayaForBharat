@@ -3,16 +3,8 @@ import { ConvexHttpClient } from "convex/browser";
 import { writeFileSync } from "node:fs";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { IDEAS } from "../convex/pipeline/ideas";
 import { incomplete } from "../convex/pipeline/complete";
-
-const IDEAS: Record<string, string> = {
-  learnml: "Build me LearnML: a machine learning and deep learning website where users can visualise ML and DL algorithms, tweak their parameters and see interactive graphs",
-  kirana: "मेरी किराना दुकान के लिए app बनाओ जहाँ ग्राहक सामान देखकर order करें",
-  khata: "A khata app for my tea stall to track who owes me money and who has paid",
-  tailor: "Booking app for my tailoring studio: customers pick a service, date and time slot",
-  emi: "An EMI and savings calculator with charts showing how the balance changes over the years",
-  quiz: "A GK quiz game for school children with a timer, score and review of wrong answers",
-};
 
 const client = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 const pause = () => new Promise((resolve) => setTimeout(resolve, 3000));

@@ -1,14 +1,17 @@
 // Owner actions in the builder: plan, approve, edit, fix, stop and restore.
 import { ConvexError, v, type Infer } from "convex/values";
-import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { turnKind } from "./schema";
+import { visibility } from "./model/access";
 import { requireApp, requireOwner } from "./model/auth";
 import { readFiles, writeFiles } from "./model/files";
+import { launch, startWaiting } from "./model/launch";
+import { applyPlan } from "./model/plan";
 import { rollBack } from "./model/recover";
 import { COLLECTION } from "./model/records";
 import { freeSlug } from "./model/slug";
+import { charge } from "./model/usage";
 
 const MAX_REQUEST = 4000;
 const MAX_APPS = 50;
@@ -27,11 +30,8 @@ async function startTurn(ctx: MutationCtx, appId: Id<"apps">, kind: Infer<typeof
     await ctx.db.patch("turns", latest._id, { stopRequested: true, status: "stopped" });
     await rollBack(ctx, appId, "draft");
   }
-  const turnId = await ctx.db.insert("turns", {
-    appId, kind, request, stage, status: "running", events: [], errors: [], stopRequested: false, lastProgressAt: Date.now(),
-  });
-  await ctx.scheduler.runAfter(0, kind === "plan" ? internal.run.plan : internal.run.build, { turnId });
-  return turnId;
+  await charge(ctx, await requireOwner(ctx), "request");
+  return launch(ctx, { appId, kind, request, stage });
 }
 
 export const createFromIdea = mutation({
@@ -64,12 +64,7 @@ export const approve = mutation({
   handler: async (ctx, { appId, brief }) => {
     const app = await requireApp(ctx, appId);
     if (brief.collections.some((collection) => !COLLECTION.test(collection.name))) throw new ConvexError("Collection names are lowercase words");
-    const name = brief.name.trim().slice(0, 60) || app.name;
-    const slug = app.publishedVersion || name === app.name ? app.slug : await freeSlug(ctx, name);
-    await ctx.db.patch("apps", appId, { name, slug, brief: JSON.stringify(brief), status: "building" });
-    const existing = await ctx.db.query("collections").withIndex("by_app_name", (q) => q.eq("appId", appId)).collect();
-    for (const collection of existing) await ctx.db.delete("collections", collection._id);
-    for (const collection of brief.collections) await ctx.db.insert("collections", { appId, ...collection });
+    await applyPlan(ctx, app, brief);
     return startTurn(ctx, appId, "build", app.idea);
   },
 });
@@ -120,6 +115,7 @@ export const stop = mutation({
     if (turn?.status !== "running") return;
     await ctx.db.patch("turns", turn._id, { stopRequested: true, status: "stopped" });
     if (turn.kind !== "plan") await rollBack(ctx, appId, "draft");
+    await startWaiting(ctx);
   },
 });
 
@@ -159,6 +155,7 @@ export const state = query({
     const versions = await ctx.db.query("versions").withIndex("by_app", (q) => q.eq("appId", appId)).order("desc").take(20);
     return {
       app,
+      visibility: await visibility(ctx, appId),
       turn,
       messages: messages.reverse(),
       files: await readFiles(ctx, appId),

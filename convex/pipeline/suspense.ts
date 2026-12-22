@@ -3,7 +3,7 @@
 const PACKAGE_FIXES: [RegExp, string][] = [
   [/from ["']react-router-dom["']/g, 'from "react-router"'],
   [/from ["']framer-motion["']/g, 'from "motion/react"'],
-  [/from ["'](@[/]components[/]ui[/][^"']+|@[/]kit|maya-kit|@maya[/]ui)["']/g, 'from "@maya/kit"'],
+  [/from ["'](@[/]components[/]ui[/][^"']+|@[/]kit|maya-kit|@maya[/]ui|@maya[/]kit[/][^"']+)["']/g, 'from "@maya/kit"'],
 ];
 
 const words = (name: string) => name.match(/[A-Z]?[a-z]+|[0-9]+|[A-Z]+(?![a-z])/g)?.map((word) => word.toLowerCase()) ?? [];

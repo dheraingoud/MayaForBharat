@@ -1,5 +1,5 @@
 // Fixed entry point of every generated app. The model never writes this file.
-import { Component, useEffect, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter, MemoryRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import app from "./app.config";
@@ -49,9 +49,33 @@ function AddressBar() {
   return null;
 }
 
+function Notice() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const show = (event: Event) => {
+      const reason = event instanceof PromiseRejectionEvent ? event.reason : (event as CustomEvent).detail;
+      const message = String(reason?.message ?? reason);
+      setText(/fetch|network/i.test(message) ? "Internet नहीं चल रहा, save नहीं हुआ। · No connection, nothing was saved." : message);
+    };
+    addEventListener("unhandledrejection", show);
+    addEventListener("maya-problem", show);
+    return () => {
+      removeEventListener("unhandledrejection", show);
+      removeEventListener("maya-problem", show);
+    };
+  }, []);
+  if (!text) return null;
+  return (
+    <div role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink px-5 py-3 text-sm text-bg shadow-xl">
+      <p className="flex-1">{text}</p>
+      <button type="button" aria-label="Close" onClick={() => setText("")}>✕</button>
+    </div>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <Router>
-    {preview && <AddressBar />}
+    {preview ? <AddressBar /> : <Notice />}
     <div className={`flex min-h-dvh flex-col bg-bg text-ink ${menu.length > 1 ? "has-nav" : ""}`}>
       {menu.length > 1 && (
         <nav aria-label={app.name} className="sticky top-0 z-10 flex items-center gap-1 overflow-x-auto border-b border-line bg-surface/85 px-4 py-3 text-sm font-medium backdrop-blur-xl">

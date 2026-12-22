@@ -6,15 +6,15 @@ import { z } from "zod";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
-import { MODEL_ROLES, NO_THINKING, type ModelRole } from "./llm/models";
+import { MODEL_ROLES, optionsFor, type ModelRole } from "./llm/models";
 import { createNim } from "./llm/nim";
 import { runAgent, type AgentRun } from "./pipeline/agent";
-import { briefSchema, type Brief } from "./pipeline/brief";
+import { briefSchema, readPlan, type Brief } from "./pipeline/brief";
 import { incomplete } from "./pipeline/complete";
 import { missingFeatures } from "./pipeline/critic";
 import { checkStage, generateStage, type BuildSteps } from "./pipeline/loop";
 import { policy } from "./pipeline/policy";
-import { editPrompt, extendPrompt, fixPrompt, generatePrompt, generatorInstructions, plannerInstructions, requestContext } from "./pipeline/prompts";
+import { editPrompt, extendPrompt, fixPrompt, generatePrompt, instructionsFor, plannerInstructions, requestContext } from "./pipeline/prompts";
 import { typecheck } from "./pipeline/typecheck";
 import type { Workspace } from "./pipeline/workspace";
 import { composeApp } from "../lib/scaffold/compose";
@@ -58,11 +58,10 @@ async function plannedBrief(idea: string): Promise<Brief | null> {
         toolChoice: "required",
         stopWhen: [hasToolCall("submit_plan"), hasToolCall("refuse")],
         maxRetries: 1,
-        providerOptions: NO_THINKING,
+        providerOptions: optionsFor((model as { modelId: string }).modelId),
         abortSignal: AbortSignal.timeout(90_000),
       });
-      if (result.toolCalls[0]?.toolName === "refuse") return null;
-      return briefSchema.parse(result.toolCalls[0]?.input);
+      return readPlan(result.toolCalls);
     } catch (error) {
       failure = error;
     }
@@ -87,7 +86,7 @@ export const plan = internalAction({
   },
 });
 
-function session(ctx: ActionCtx, turnId: Id<"turns">, spent: number) {
+function session(ctx: ActionCtx, turnId: Id<"turns">, brief: Brief, spent: number) {
   const stop = new AbortController();
   const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(DEADLINE_MS)]);
   let calls = spent;
@@ -101,7 +100,7 @@ function session(ctx: ActionCtx, turnId: Id<"turns">, spent: number) {
   const agent = (run: Pick<AgentRun, "models" | "prompt" | "workspace" | "surgical">, budgetMs?: number) =>
     runAgent({
       ...run,
-      instructions: generatorInstructions,
+      instructions: instructionsFor(brief),
       signal: budgetMs ? AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]) : signal,
       onEvent: (event) => progress(event, event.type === "write" || event.type === "edit" ? run.workspace.files() : undefined),
       onStep: () => {
@@ -127,7 +126,7 @@ export const build = internalAction({
     const apology = turn.kind === "plan" ? "build" : turn.kind;
     const goal = first ? generatePrompt(app.idea, brief) : turn.kind === "edit" ? `${background}
 The change being made now: ${turn.request}` : background;
-    const run = session(ctx, turnId, turn.calls ?? 0);
+    const run = session(ctx, turnId, brief, turn.calls ?? 0);
     const repair = (workspace: Workspace, errors: string[], escalate: boolean) =>
       run.agent({ models: modelsFor(escalate ? "generator" : "fixer").slice(escalate ? 1 : 0), prompt: fixPrompt(errors, workspace.files(), goal), workspace, surgical });
 

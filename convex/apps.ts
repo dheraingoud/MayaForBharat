@@ -2,6 +2,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireApp, requireOwner } from "./model/auth";
+import { deleteApp } from "./model/delete";
 import { freeSlug } from "./model/slug";
 
 export const create = mutation({
@@ -31,17 +32,6 @@ export const remove = mutation({
   args: { appId: v.id("apps") },
   handler: async (ctx, { appId }) => {
     await requireApp(ctx, appId);
-    const records = await ctx.db.query("records").withIndex("by_app_collection", (q) => q.eq("appId", appId)).take(4000);
-    const collections = await ctx.db.query("collections").withIndex("by_app_name", (q) => q.eq("appId", appId)).collect();
-    for (const record of records) await ctx.db.delete("records", record._id);
-    for (const collection of collections) await ctx.db.delete("collections", collection._id);
-    const owned = [
-      ...(await ctx.db.query("files").withIndex("by_app_path", (q) => q.eq("appId", appId)).take(100)),
-      ...(await ctx.db.query("turns").withIndex("by_app", (q) => q.eq("appId", appId)).take(500)),
-      ...(await ctx.db.query("messages").withIndex("by_app", (q) => q.eq("appId", appId)).take(500)),
-      ...(await ctx.db.query("versions").withIndex("by_app", (q) => q.eq("appId", appId)).take(100)),
-    ];
-    for (const row of owned) await ctx.db.delete(row._id);
-    await ctx.db.delete("apps", appId);
+    await deleteApp(ctx, appId);
   },
 });

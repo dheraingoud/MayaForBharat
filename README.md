@@ -8,7 +8,8 @@ Speak an idea in Hindi or English; MAYA plans it, builds a real React app on NVI
 3. `CONVEX_AGENT_MODE=anonymous bunx convex dev` (keep running), then copy the keys into the deployment with `bunx convex env set NVIDIA_API_KEY_1 ...`.
 4. Sign-in is Clerk. Put `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env.local`, create a Clerk JWT template named `convex`, and run `bunx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-app>.clerk.accounts.dev`.
    Scripts and browser tests run without signing in: set `MAYA_AUTH_OFF=1` in `.env.local` and `bunx convex env set MAYA_DEV_OWNER local-dev`. Never set either on a hosted deployment.
-5. `bun dev` serves http://localhost:4000.
+5. Phone alerts are optional: run `bunx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (your site address) with `bunx convex env set`. The nightly build result is in the `nightly` table.
+6. `bun dev` serves http://localhost:4000.
 
 ## Checks
 `bun run typecheck`, `bun run lint` and `bun run build`.

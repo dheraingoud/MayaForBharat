@@ -1,6 +1,8 @@
-// MAYA Kit interactive controls: sliders and segmented choices.
-import { useId } from "react";
-import { cx } from "./ui";
+// MAYA Kit interactive controls: sliders, segmented choices and photo upload.
+import { useId, useState } from "react";
+import { photoTarget } from "./data";
+import { uploadPhoto } from "./photos";
+import { cx, say } from "./ui";
 
 export type SliderProps = { label: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void; format?: (value: number) => string };
 
@@ -27,6 +29,36 @@ export function Segmented<Option extends string>({ label, options, value, onChan
           {option}
         </button>
       ))}
+    </div>
+  );
+}
+
+export function PhotoInput({ label, value, onChange }: { label: string; value?: string; onChange: (url: string) => void }) {
+  const id = useId();
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const target = photoTarget();
+  if (target && !target.key) return null;
+
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setState("busy");
+    try {
+      onChange(await uploadPhoto(file, target));
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return (
+    <div className="grid gap-1.5 text-sm">
+      <span className="font-medium">{label}</span>
+      <label htmlFor={id} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-2xl bg-bg p-3 text-muted transition focus-within:ring-3 focus-within:ring-brand/40 hover:text-ink">
+        {value && <img src={value} alt="" className="size-14 rounded-xl object-cover" />}
+        <span>{state === "busy" ? say("Uploading…", "Upload हो रहा है…") : value ? say("Change photo", "Photo बदलें") : say("Choose a photo", "Photo चुनें")}</span>
+        <input id={id} type="file" accept="image/*" disabled={state === "busy"} onChange={(event) => void pick(event.target.files?.[0])} className="sr-only" />
+      </label>
+      {state === "failed" && <p role="alert" className="text-red-600">{say("This photo could not be uploaded. Try another one.", "यह photo upload नहीं हुई। दूसरी चुनें।")}</p>}
     </div>
   );
 }

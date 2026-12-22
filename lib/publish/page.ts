@@ -29,6 +29,12 @@ async function stylesheet(files: Record<string, string>) {
   return compiler.build([...new Set(candidates)]);
 }
 
+export const lockedPage = () => ({
+  status: 403,
+  headers: HEADERS,
+  html: shell("Private app", `<main style="font:16px/1.6 system-ui,sans-serif;max-width:26rem;margin:20vh auto;padding:0 1.5rem"><h1 style="font-size:1.5rem">यह app private है</h1><p>जिसने यह app बनाई है, उनसे private link माँगें।</p><p>This app is private. Ask its owner for the private link.</p></main>`),
+});
+
 export async function publishedPage(appFiles: Record<string, string>, name: string, config: { appId: string; endpoint: string }) {
   const { files } = composeApp(appFiles);
   const bundle = await bundlePreview(esbuild, files, "src/main.tsx", process.cwd());

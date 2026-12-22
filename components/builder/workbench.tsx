@@ -153,7 +153,7 @@ export function Workbench({ appId }: { appId: Id<"apps"> }) {
           </button>
           <Link href={`/dashboard/${appId}`} aria-label={t.data.title} title={t.data.title} className={ICON_BUTTON}><Database className="size-4" /></Link>
           {hasApp && (
-            <PublishButton appId={appId} slug={state.app.slug} published={!!state.app.publishedVersion}
+            <PublishButton appId={appId} slug={state.app.slug} visibility={state.visibility} published={!!state.app.publishedVersion}
               disabled={running || state.app.status !== "ready" || problems.length > 0} onError={setNotice} />
           )}
         </div>
@@ -189,7 +189,7 @@ export function Workbench({ appId }: { appId: Id<"apps"> }) {
                 pointing={pointing}
                 running={running}
                 versions={state.versions}
-                liveUrl={state.app.publishedVersion ? `/p/${state.app.slug}` : ""}
+                liveUrl={state.app.publishedVersion ? `/p/${state.app.slug}${state.visibility === "private" && state.app.accessKey ? `?key=${state.app.accessKey}` : ""}` : ""}
                 onNavigate={(to) => preview.current?.send("navigate", to)}
                 onReload={() => {
                   setLogs([]);

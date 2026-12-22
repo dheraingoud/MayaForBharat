@@ -2,7 +2,7 @@
 import { isStepCount, streamText, tool, type LanguageModel } from "ai";
 import { z } from "zod";
 import icons from "../../lib/scaffold/icons.json";
-import { NO_THINKING } from "../llm/models";
+import { optionsFor } from "../llm/models";
 import { rewrite } from "./suspense";
 import type { Outcome, Workspace } from "./workspace";
 
@@ -70,6 +70,10 @@ function tools(run: AgentRun, state: State) {
       description: "Call once when the work is done",
       inputSchema: z.object({ summary: z.string().describe("One sentence for the owner") }),
       execute: async ({ summary }) => {
+        if (state.changed === 0 && !warned.has("finish")) {
+          warned.add("finish");
+          return { ok: false, error: "Nothing has been written yet. Write the files with write_file or edit_file first" };
+        }
         state.summary = summary.slice(0, 300);
         return { ok: true };
       },
@@ -84,7 +88,7 @@ Read them, complete only what is missing, then call finish.`;
 
 async function attempt(run: AgentRun, model: LanguageModel, prompt: string, state: State) {
   const stall = new AbortController();
-  const stallMs = run.stallMs ?? 150_000;
+  const stallMs = run.stallMs ?? 90_000;
   const arm = () => setTimeout(() => stall.abort(new Error("The model stopped responding")), stallMs);
   let timer = arm();
   let steps = 0;
@@ -95,7 +99,7 @@ async function attempt(run: AgentRun, model: LanguageModel, prompt: string, stat
       prompt,
       tools: tools(run, state),
       maxRetries: 1,
-      providerOptions: NO_THINKING,
+      providerOptions: optionsFor(typeof model === "string" ? model : model.modelId),
       maxOutputTokens: 32_000,
       abortSignal: run.signal ? AbortSignal.any([run.signal, stall.signal]) : stall.signal,
       stopWhen: [isStepCount(run.maxSteps ?? 22), () => state.summary !== ""],
