@@ -71,6 +71,7 @@ export async function publishedPage(appFiles: Record<string, string>, app: Publi
   const { files } = composeApp(appFiles);
   const bundle = await bundlePreview(esbuild, files, "src/main.tsx", process.cwd());
   if (bundle.errors.length) {
+    console.error("Published app did not bundle", app.appId, bundle.errors.slice(0, 5));
     return { status: 500, headers: HEADERS, html: shell(app.name, "<p>This app is being updated. Please try again soon.</p>") };
   }
   const head = [

@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
     }];
   },
   serverExternalPackages: ["esbuild"],
-  outputFileTracingIncludes: { "/p/[slug]": [
+  outputFileTracingIncludes: { "/p/*": [
     "./node_modules/tailwindcss/index.css",
     ...["react", "react-dom", "scheduler", "react-router", "cookie", "set-cookie-parser", "lucide-react", "motion", "framer-motion", "motion-dom", "motion-utils", "tslib", "date-fns", "clsx", "zod"].map((name) => `./node_modules/${name}/**/*`),
   ] },
