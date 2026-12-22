@@ -15,12 +15,28 @@ export const briefSchema = z.object({
     .max(6),
 });
 
-const unpack = (value: unknown) => {
+const STRING = /"((?:[^"\\]|\\.)*)"(\s*:)?/g;
+
+function salvagePages(text: string) {
+  return text.split(/[{]\s*(?="name"\s*:)/).slice(1).map((chunk) => {
+    const page = { name: "", purpose: "", features: [] as string[] };
+    let key = "";
+    for (const [, raw, colon] of chunk.matchAll(STRING)) {
+      const value = raw.replace(/\\(.)/g, "$1");
+      if (colon) key = value;
+      else if (key === "features") page.features.push(value);
+      else if (key === "name" || key === "purpose") page[key] = value;
+    }
+    return { ...page, features: page.features.slice(0, 8) };
+  });
+}
+
+const unpack = (value: unknown, salvage?: (text: string) => unknown) => {
   if (typeof value !== "string" || !/^\s*\[/.test(value)) return value;
   try {
     return JSON.parse(value);
   } catch {
-    return value;
+    return salvage ? salvage(value) : value;
   }
 };
 
@@ -29,7 +45,7 @@ export function readPlan(calls: { toolName: string; input: unknown }[]): Brief |
   const [{ toolName, input }] = calls;
   if (toolName === "refuse") return null;
   const plan = input as Record<string, unknown>;
-  return briefSchema.parse({ ...plan, pages: unpack(plan.pages), collections: unpack(plan.collections) ?? [] });
+  return briefSchema.parse({ ...plan, pages: unpack(plan.pages, salvagePages), collections: unpack(plan.collections) ?? [] });
 }
 
 export type Brief = z.infer<typeof briefSchema>;

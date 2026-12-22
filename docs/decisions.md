@@ -26,7 +26,7 @@
 | poolside/laguna-xs-2.1 | 2 and 11 errors | timed out at 170s |
 | inkling-2-small, minimax-m3.1-flash, glm-5.3-flash, kimi-k3.1-pro, qwen4-35b-a3b | overloaded or no usable answer | - |
 
-- inkling-2-mini calls plan and refuse together, so it never plans; nemotron-super plans in 8-12s and refuses banned ideas correctly.
+- Planner: nemotron-super breaks feature lists into pieces about half the time; reading them piece by piece took it from 7 of 14 to 8 of 8 in 6-12s. nemotron-3-ultra backs it up (once refused a wine club, sometimes times out). nemotron-lightning refused a pharmacy, a wine club and a bank quiz, so it never plans; inkling-2-mini calls plan and refuse together. An idea is turned away only when no planner accepts it.
 - inkling-2-mini ignores `enable_thinking`; it needs `reasoning_effort: low`.
 - One inkling run called finish without writing, so finish is refused until something is written.
 - RecordBook, examples matched to the plan and spelled-out prop values cut super's expense app from 104s and 23 errors to 31s and 3.

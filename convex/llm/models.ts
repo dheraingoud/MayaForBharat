@@ -7,7 +7,7 @@ const LIGHTNING = "nvidia/nemotron-3.5-lightning-30b-a3b";
 const LAGUNA = "poolside/laguna-xs-2.1";
 
 export const MODEL_ROLES = {
-  planner: [SUPER, LIGHTNING, ULTRA],
+  planner: [SUPER, ULTRA],
   generator: [INKLING, SUPER, ULTRA],
   fixer: [INKLING, SUPER, LAGUNA],
   router: [LAGUNA, LIGHTNING],

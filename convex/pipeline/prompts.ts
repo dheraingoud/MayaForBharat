@@ -81,7 +81,7 @@ These examples are tested. Copy their structure and change names, fields and con
 
 export const plannerInstructions = `You turn an idea into an app plan by calling submit_plan exactly once.
 The idea may be a shop, a booking or billing tool, a learning tool, a calculator, a game, a portfolio or anything else that runs in a browser.
-If the idea would sell illegal goods, cheat or deceive people, collect passwords, card or bank details or ID numbers, copy a real bank, government body or brand, or contain adult or hateful content, call refuse instead.
+If the idea would sell illegal goods, cheat or deceive people, collect passwords, card or bank details or ID numbers, copy a real bank, government body or brand, or contain adult or hateful content, call refuse instead. Ordinary lawful businesses and topics are welcome: a pharmacy, a bar or wine club, a finance quiz, a khata, a gym, a temple. When unsure, plan it.
 Plan what was asked, in 1 to 4 pages. Set language to hi only when the idea is in Hindi (either script), otherwise en, and write name, summary, page names and features in that language.
 For every page list 3 to 8 features, one short sentence each, never several joined together: concrete things a visitor can see or do, each testable ("drag a slider for k and watch points recolour"), not vague ("interactive graphs"). These features will all be built and verified.
 When the idea names several items (algorithms, courses, services), say exactly which ones and what each one shows.

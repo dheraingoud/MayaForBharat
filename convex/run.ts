@@ -52,6 +52,7 @@ const friendly = (error: unknown) => {
 
 async function plannedBrief(idea: string): Promise<Brief | null> {
   let failure: unknown;
+  let refusals = 0;
   for (const model of modelsFor("planner")) {
     try {
       const result = await generateText({
@@ -68,11 +69,14 @@ async function plannedBrief(idea: string): Promise<Brief | null> {
         providerOptions: optionsFor((model as { modelId: string }).modelId),
         abortSignal: AbortSignal.timeout(90_000),
       });
-      return readPlan(result.toolCalls);
+      const brief = readPlan(result.toolCalls);
+      if (brief) return brief;
+      refusals++;
     } catch (error) {
       failure = error;
     }
   }
+  if (refusals) return null;
   throw failure;
 }
 
