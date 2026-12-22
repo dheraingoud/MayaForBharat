@@ -40,6 +40,7 @@
 esbuild-wasm bundles in the browser; packages come from esm.sh through an import map; the iframe is sandboxed and reports render, blank and error events.
 
 ## Server checks (spike passed)
+Convex installs an `externalPackages` entry on the hosted deployment only if code names it. Until 2026-12-22 the type packages were listed but never named, so every hosted build failed while local ones passed. `convex/pipeline/packages.ts` names them; after touching it, run `nightly:start` on the hosted deployment.
 `convex/checks.ts` runs the TypeScript compiler in a Convex Node action with real React types. Third-party packages are stubbed as `any`; typescript, @types/react and csstype are external packages (convex.json).
 
 ## UI source

@@ -1,8 +1,8 @@
 "use node";
 // Type-checks a generated app held in memory against the real React types.
-import { sep } from "node:path";
 import ts from "typescript";
 import { ALIASES } from "../../lib/scaffold/aliases";
+import { packagesRoot, REFERENCED } from "./packages";
 
 const ROOT = "/__app__/";
 const AMBIENT = `declare module "*.css";`;
@@ -22,13 +22,15 @@ const options: ts.CompilerOptions = {
   paths: Object.fromEntries([...Object.entries(ALIASES).map(([name, path]) => [name, [path]]), ["@/*", ["src/*"]]]),
 };
 
+export const checkedPackages = REFERENCED;
+
 export function typecheck(files: Record<string, string>): string[] {
   const virtual = new Map(Object.entries(files).map(([path, text]) => [ROOT + path, text]));
   virtual.set(`${ROOT}ambient.d.ts`, AMBIENT);
 
   const host = ts.createCompilerHost(options);
-  const cwd = process.cwd().split(sep).join("/");
-  const realFile = (name: string) => name.replace(ROOT, `${cwd}/`);
+  const installed = packagesRoot();
+  const realFile = (name: string) => name.replace(ROOT, `${installed}/`);
   const read = (name: string) => virtual.get(name) ?? ts.sys.readFile(realFile(name));
   host.fileExists = (name) => virtual.has(name) || ts.sys.fileExists(realFile(name));
   host.readFile = read;
