@@ -37,7 +37,7 @@ addEventListener("message", async (event) => {
   if (event.data.type === "capture") {
     try {
       const { toJpeg } = await import("https://esm.sh/html-to-image@1.11.13");
-      report("screenshot", await toJpeg(document.body, { quality: 0.7, pixelRatio: 1, skipFonts: true, cacheBust: true }));
+      report("screenshot", await toJpeg(document.body, { quality: 0.7, pixelRatio: event.data.detail === "share" ? 2 : 1, skipFonts: event.data.detail !== "share", cacheBust: true }));
     } catch (error) {
       report("screenshot", "");
     }

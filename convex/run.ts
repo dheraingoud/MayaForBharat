@@ -34,6 +34,13 @@ const UNDONE = {
 };
 
 const UNCHECKED = { en: "I could not run the feature check this time. Your app is unchanged.", hi: "इस बार features की जाँच नहीं हो पाई। App वैसी ही है।" };
+const UNFINISHED = { en: "These parts still need your details, tell me what to show there: ", hi: "इन हिस्सों में आपकी जानकारी चाहिए, बताइए वहाँ क्या दिखाना है: " };
+
+const unfinished = (files: Record<string, string>, language: "en" | "hi") => {
+  const names = [...new Set(incomplete(files).flatMap((gap) => /([A-Za-z0-9_-]+)[.]tsx?/.exec(gap)?.[1] ?? []))].slice(0, 3);
+  return names.length ? [UNFINISHED[language] + names.join(", ")] : [];
+};
+
 const CHECKED = { en: "I checked every feature.", hi: "मैंने हर feature जाँच लिया।" };
 
 const friendly = (error: unknown) => {
@@ -179,7 +186,7 @@ The change being made now: ${turn.request}` : background;
       await ctx.runMutation(internal.turns.finish, {
         turnId,
         status: result.status,
-        message: done ? [result.summary || fallback, ...(turn.kind === "review" ? incomplete(result.files).slice(0, 3) : [])].join(String.fromCharCode(10)) : UNDONE[brief.language][apology],
+        message: done ? [result.summary || fallback, ...(turn.kind === "review" ? unfinished(result.files, brief.language) : [])].join(String.fromCharCode(10)) : UNDONE[brief.language][apology],
         errors: result.errors,
         files: unchanged ? undefined : result.files,
       });

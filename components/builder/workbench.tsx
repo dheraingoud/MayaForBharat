@@ -11,6 +11,7 @@ import { briefSchema, type Brief } from "@/convex/pipeline/brief";
 import type { PreviewMessage, PreviewRoute, PreviewState } from "@/lib/preview/messages";
 import { LanguageToggle, useLanguage } from "../maya/language";
 import { ChatPanel } from "./chat-panel";
+import { coverFrom } from "@/lib/publish/cover";
 import { Console, type ConsoleLine } from "./console";
 import { Preview, type PreviewHandle } from "./preview";
 import { PreviewToolbar } from "./preview-toolbar";
@@ -41,7 +42,10 @@ export function Workbench({ appId }: { appId: Id<"apps"> }) {
   const fix = useMutation(api.builder.fix);
   const speech = useAction(api.speech.transcribe);
   const review = useAction(api.review.run);
+  const coverUpload = useMutation(api.publish.coverUpload);
+  const setCover = useMutation(api.publish.setCover);
   const captured = useRef("");
+  const takingCover = useRef(false);
   const watched = useRef("");
 
   const preview = useRef<PreviewHandle>(null);
@@ -103,7 +107,19 @@ export function Workbench({ appId }: { appId: Id<"apps"> }) {
     work.catch((error: { data?: string; message: string }) => setNotice(error.data ?? error.message));
   };
 
+  const saveCover = async (screenshot: string) => {
+    const [url, picture] = await Promise.all([coverUpload({ appId }), coverFrom(screenshot)]);
+    const response = await fetch(url, { method: "POST", headers: { "content-type": picture.type }, body: picture });
+    const { storageId } = (await response.json()) as { storageId: Id<"_storage"> };
+    await setCover({ appId, cover: storageId });
+  };
+
   const onMessage = (message: PreviewMessage) => {
+    if (message.type === "screenshot" && takingCover.current) {
+      takingCover.current = false;
+      if (message.detail) void saveCover(message.detail).catch(() => {});
+      return;
+    }
     if (message.type === "log") setLogs((previous) => [...previous, message.detail].slice(-50));
     if (message.type === "probe" && !running) {
       const dead = JSON.parse(message.detail) as string[];
@@ -151,10 +167,15 @@ export function Workbench({ appId }: { appId: Id<"apps"> }) {
             <Moon className="size-4 dark:hidden" />
             <Sun className="hidden size-4 dark:block" />
           </button>
-          <Link href={`/dashboard/${appId}`} aria-label={t.data.title} title={t.data.title} className={ICON_BUTTON}><Database className="size-4" /></Link>
+          <Link href={`/dashboard/${appId}`} aria-label={t.live.manage} title={t.live.manage} className={ICON_BUTTON}><Database className="size-4" /></Link>
           {hasApp && (
             <PublishButton appId={appId} slug={state.app.slug} visibility={state.visibility} published={!!state.app.publishedVersion}
-              disabled={running || state.app.status !== "ready" || problems.length > 0} onError={setNotice} />
+              disabled={running || state.app.status !== "ready" || problems.length > 0} onError={setNotice}
+              onPublished={() => {
+                if (state.visibility === "private") return;
+                takingCover.current = true;
+                preview.current?.send("capture", "share");
+              }} />
           )}
         </div>
       </header>

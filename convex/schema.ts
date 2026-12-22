@@ -29,6 +29,9 @@ export default defineSchema({
   messages: defineTable({ appId: v.id("apps"), role: v.union(v.literal("owner"), v.literal("maya")), text: v.string() }).index("by_app", ["appId"]),
   versions: defineTable({ appId: v.id("apps"), note: v.string(), snapshot: v.string() }).index("by_app", ["appId"]),
   devices: defineTable({ ownerId: v.string(), endpoint: v.string(), p256dh: v.string(), auth: v.string() }).index("by_owner", ["ownerId"]).index("by_endpoint", ["endpoint"]),
+  links: defineTable({ slug: v.string(), appId: v.id("apps") }).index("by_slug", ["slug"]).index("by_app", ["appId"]),
+  visits: defineTable({ appId: v.id("apps"), day: v.string(), count: v.number() }).index("by_app_day", ["appId", "day"]),
+  problems: defineTable({ appId: v.id("apps"), message: v.string(), path: v.string(), count: v.number(), lastAt: v.number() }).index("by_app", ["appId"]),
   nightly: defineTable({ day: v.string(), idea: v.string(), status: v.string(), seconds: v.number(), errors: v.array(v.string()) }).index("by_day", ["day"]),
   photos: defineTable({ appId: v.id("apps"), storageId: v.id("_storage") }).index("by_app", ["appId"]),
   usage: defineTable({ ownerId: v.string(), day: v.string(), kind: v.string(), count: v.number() }).index("by_owner_day", ["ownerId", "day", "kind"]),
@@ -42,6 +45,7 @@ export default defineSchema({
     publishedVersion: v.optional(v.id("versions")),
     accessKey: v.optional(v.string()),
     alertedAt: v.optional(v.number()),
+    cover: v.optional(v.id("_storage")),
   })
     .index("by_owner", ["ownerId"])
     .index("by_slug", ["slug"]),

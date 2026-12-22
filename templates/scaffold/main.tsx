@@ -16,6 +16,9 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error: unknown) {
+    dispatchEvent(new CustomEvent("maya-crash", { detail: String(error) }));
+  }
   render() {
     if (!this.state.failed) return this.props.children;
     return (

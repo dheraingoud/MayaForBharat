@@ -1,5 +1,5 @@
 "use client";
-// The owner's inbox and editor for everything a published app has saved.
+// One page to run an app: how the live app is doing, and everything it has saved.
 import { useAction, useMutation, useQuery } from "convex/react";
 import { Download, ImagePlus, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -9,8 +9,8 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { uploadPhoto } from "@/kit/photos";
 import { CONVEX_SITE } from "@/lib/convex-site";
 import { parseValue, toCsv } from "@/lib/records";
-import { PrivateLink } from "../builder/private-link";
 import { AlertsButton } from "./alerts-button";
+import { AppLive } from "./app-live";
 import { useLanguage } from "./language";
 import { Navigation } from "./navigation";
 
@@ -114,14 +114,14 @@ export function AppData({ appId }: { appId: Id<"apps"> }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-2xl font-bold sm:text-3xl">{data.app.name}</h1>
             <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-accent">
-              {data.visibility === "shared" && <AlertsButton onError={setProblem} />}
+              {data.app.publishedVersion && <AlertsButton onError={setProblem} />}
               <Link href={`/build/${appId}`}>{t.apps.open}</Link>
-              {data.app.publishedVersion && data.visibility !== "private" && <a href={`/p/${data.app.slug}`} target="_blank" rel="noreferrer">{t.publish.open}</a>}
             </div>
           </div>
         )}
         {problem && <p role="alert" className="text-sm text-accent">{problem}</p>}
-        {data?.app.publishedVersion && data.visibility !== "none" && <PrivateLink appId={appId} slug={data.app.slug} onError={setProblem} />}
+        {data && <AppLive data={data} act={act} onError={setProblem} />}
+        {!!data?.collections.length && <h2 className="-mb-3 font-display text-xl font-semibold">{t.data.title}</h2>}
         {data?.collections.length === 0 && <p className="text-muted">{t.data.none}</p>}
 
         {data?.collections.map((collection) => {
@@ -131,7 +131,7 @@ export function AppData({ appId }: { appId: Id<"apps"> }) {
           return (
             <section key={collection.name} className="grid gap-3 rounded-[2rem] bg-surface p-6 shadow-[0_18px_44px_-30px_rgb(0_0_0/0.35)]">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-lg font-semibold">{collection.name} <span className="text-sm font-normal text-muted">({items.length})</span></h2>
+                <h3 className="font-display text-lg font-semibold">{collection.name} <span className="text-sm font-normal text-muted">({items.length})</span></h3>
                 {items.length > 0 && (
                   <button type="button" onClick={() => download(`${data.app.slug}-${collection.name}`, toCsv([...saved, "date"], items.map((item) => ({ ...item, date: new Date(item.createdAt).toLocaleString("en-IN") }))))}
                     className="flex items-center gap-1.5 rounded-full bg-canvas px-4 py-2 text-xs font-semibold hover:text-accent">

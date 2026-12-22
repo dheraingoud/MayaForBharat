@@ -7,11 +7,12 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useLanguage } from "../maya/language";
 import { CopyButton } from "./copy-button";
+import { LinkName } from "./link-name";
 import { PrivateLink } from "./private-link";
 
-type Props = { appId: Id<"apps">; disabled: boolean; published: boolean; slug: string; visibility: "none" | "private" | "shared"; onError: (message: string) => void };
+type Props = { appId: Id<"apps">; disabled: boolean; published: boolean; slug: string; visibility: "none" | "private" | "shared"; onPublished: () => void; onError: (message: string) => void };
 
-export function PublishButton({ appId, disabled, published, slug, visibility, onError }: Props) {
+export function PublishButton({ appId, disabled, published, slug, visibility, onPublished, onError }: Props) {
   const { t } = useLanguage();
   const publish = useMutation(api.publish.publish);
   const [share, setShare] = useState<{ url: string; qr: string } | null>(null);
@@ -22,6 +23,7 @@ export function PublishButton({ appId, disabled, published, slug, visibility, on
   const go = async () => {
     try {
       await publish({ appId });
+      onPublished();
       if (visibility !== "private") await show(`${location.origin}/p/${slug}`);
       setOpen(true);
     } catch (error) {
@@ -42,7 +44,7 @@ export function PublishButton({ appId, disabled, published, slug, visibility, on
           {share && <img src={share.qr} alt="QR" className="mx-auto size-40 rounded-3xl" />}
           {share && visibility !== "private" && (
             <>
-              <a href={share.url} target="_blank" rel="noreferrer" className="break-all text-xs text-accent">{share.url}</a>
+              <LinkName key={slug} appId={appId} slug={slug} onError={onError} onRenamed={(next) => void show(`${location.origin}/p/${next}`)} />
               <div className="flex justify-center gap-2">
                 <a href={`https://wa.me/?text=${encodeURIComponent(share.url)}`} target="_blank" rel="noreferrer" className="rounded-full bg-success px-4 py-2 text-xs font-semibold text-white">WhatsApp</a>
                 <CopyButton text={share.url} label={t.publish.copy} />

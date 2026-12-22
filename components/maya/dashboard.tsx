@@ -43,7 +43,7 @@ export function Dashboard() {
               <p className="line-clamp-2 text-sm text-muted">{app.idea}</p>
               <div className="mt-auto flex items-center justify-between gap-3">
                 <Link href={`/build/${app._id}`} className="text-sm font-semibold text-accent">{t.apps.open}</Link>
-                <Link href={`/dashboard/${app._id}`} className="mr-auto text-sm text-muted hover:text-accent">{t.data.title}</Link>
+                <Link href={`/dashboard/${app._id}`} className="mr-auto text-sm text-muted hover:text-accent">{t.live.manage}</Link>
                 <button type="button" aria-label={`${t.apps.remove} ${app.name}`}
                   onClick={() => confirm(`${t.apps.confirmRemove} ${app.name}`) && void remove({ appId: app._id })}
                   className="rounded-full p-2 text-faint hover:text-accent">
