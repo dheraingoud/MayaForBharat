@@ -17,6 +17,7 @@ export type AgentRun = {
   surgical?: boolean;
   stallMs?: number;
   signal?: AbortSignal;
+  enough?: () => boolean;
   onEvent?: (event: AgentEvent) => unknown;
   onStep?: () => unknown;
 };
@@ -102,7 +103,7 @@ async function attempt(run: AgentRun, model: LanguageModel, prompt: string, stat
       providerOptions: optionsFor(typeof model === "string" ? model : model.modelId),
       maxOutputTokens: 32_000,
       abortSignal: run.signal ? AbortSignal.any([run.signal, stall.signal]) : stall.signal,
-      stopWhen: [isStepCount(run.maxSteps ?? 22), () => state.summary !== ""],
+      stopWhen: [isStepCount(run.maxSteps ?? 22), () => state.summary !== "", () => run.enough?.() ?? false],
       onError: () => {},
     });
     for await (const part of result.stream) {

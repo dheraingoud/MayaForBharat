@@ -55,7 +55,7 @@ const NOTES = `Using the kit:
 - useCollection returns an object: const { items, add, update, remove, canEdit } = useCollection<Row>("name"). Never destructure it as an array.
 - Saved values are text, numbers or true/false only. Never save arrays or objects; save one entry per thing.
 - Import hooks from "react", components from "@maya/kit", icons from "lucide-react". From src/pages, a component is "../components/Name".
-- Links between pages: <Link to="/booking?service=Cut"> or useNavigate, read with useSearchParams, all from "react-router". Never use window.location, <a href="/..."> or asChild.
+- Links between pages: <Link to="/booking?service=Cut"> or useNavigate, read with useSearchParams, all from "react-router". Never use window.location or <a href="/...">. A button that links: <Button asChild><Link to="/x">Go</Link></Button>.
 - BarChart data is { name, value }[]. Plot data is series: Series[].`;
 
 const reference = (brief: Brief) => {

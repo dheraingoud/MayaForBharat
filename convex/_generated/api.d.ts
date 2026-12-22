@@ -41,6 +41,7 @@ import type * as pipeline_ideas from "../pipeline/ideas.js";
 import type * as pipeline_imports from "../pipeline/imports.js";
 import type * as pipeline_loop from "../pipeline/loop.js";
 import type * as pipeline_packages from "../pipeline/packages.js";
+import type * as pipeline_pages from "../pipeline/pages.js";
 import type * as pipeline_policy from "../pipeline/policy.js";
 import type * as pipeline_prompts from "../pipeline/prompts.js";
 import type * as pipeline_suspense from "../pipeline/suspense.js";
@@ -96,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   "pipeline/imports": typeof pipeline_imports;
   "pipeline/loop": typeof pipeline_loop;
   "pipeline/packages": typeof pipeline_packages;
+  "pipeline/pages": typeof pipeline_pages;
   "pipeline/policy": typeof pipeline_policy;
   "pipeline/prompts": typeof pipeline_prompts;
   "pipeline/suspense": typeof pipeline_suspense;

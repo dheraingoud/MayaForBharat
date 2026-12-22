@@ -13,6 +13,7 @@ import { briefSchema, readPlan, type Brief } from "./pipeline/brief";
 import { incomplete } from "./pipeline/complete";
 import { missingFeatures } from "./pipeline/critic";
 import { checkStage, generateStage, type BuildSteps } from "./pipeline/loop";
+import { writePages } from "./pipeline/pages";
 import { policy } from "./pipeline/policy";
 import { editPrompt, extendPrompt, fixPrompt, generatePrompt, instructionsFor, plannerInstructions, requestContext } from "./pipeline/prompts";
 import { typecheck } from "./pipeline/typecheck";
@@ -119,7 +120,16 @@ function session(ctx: ActionCtx, turnId: Id<"turns">, brief: Brief, spent: numbe
       },
     });
 
-  return { agent, progress, stopped: async () => !(await progress()), calls: () => calls, close: () => clearInterval(watch) };
+  const pages = (idea: string, workspace: Workspace) => writePages({
+    idea, brief, workspace, models: modelsFor("generator"), instructions: instructionsFor(brief),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(GENERATION_MS)]),
+    onEvent: (event) => progress(event, workspace.files()),
+    onStep: () => {
+      if (++calls > MAX_CALLS) stop.abort(new Error("Reached the model call limit"));
+    },
+  });
+
+  return { agent, pages, progress, stopped: async () => !(await progress()), calls: () => calls, close: () => clearInterval(watch) };
 }
 
 export const build = internalAction({
@@ -159,10 +169,21 @@ The change being made now: ${turn.request}` : background;
             await repair(workspace, turn.request.split(String.fromCharCode(10)), false);
             return { summary: "" };
           }
-          const prompt = turn.kind === "edit" ? editPrompt(turn.request, workspace.files(), background) : generatePrompt(turn.request, brief);
-          await run.progress({ type: "note", text: turn.kind === "edit" ? "Making your change" : "Building your app" });
-          const outcome = await run.agent({ models: modelsFor("generator"), prompt, workspace, surgical }, first ? GENERATION_MS : undefined);
-          if (outcome.changed === 0 && turn.kind === "edit") throw new Error("No change was made");
+          if (first) {
+            await run.progress({ type: "note", text: "Building your app" });
+            const { missing } = await run.pages(turn.request, workspace);
+            if (missing.length === 0) return { summary: "" };
+            if (missing.length === brief.pages.length) throw new Error("No page could be written");
+            const rest = `${generatePrompt(turn.request, brief)}
+
+These files are already written: ${workspace.list().join(", ")}
+Write only these missing pages, then call finish: ${missing.join(", ")}`;
+            return run.agent({ models: modelsFor("generator"), prompt: rest, workspace, surgical: true }, GENERATION_MS);
+          }
+          const prompt = editPrompt(turn.request, workspace.files(), background);
+          await run.progress({ type: "note", text: "Making your change" });
+          const outcome = await run.agent({ models: modelsFor("generator"), prompt, workspace, surgical });
+          if (outcome.changed === 0) throw new Error("No change was made");
           return outcome;
         },
         fix: repair,

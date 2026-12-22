@@ -39,7 +39,10 @@ function relink(code: string, path: string, files: Files) {
   });
 }
 
+const SHARED = "src/components/shared.ts";
+
 export function addImports(files: Files, icons: string[]): Files {
+  const shared = [...(files[SHARED] ?? "").matchAll(/^export (?:const|function|type|interface) ([A-Za-z_]\w*)/gm)].map((match) => match[1]);
   return Object.fromEntries(Object.entries(files).map(([path, code]) => {
     if (!path.endsWith(".tsx")) return [path, code];
     code = relink(dropMisplaced(code), path, files).replace(FIELD_WITH_EVENT, "$1(event) => $2(event.target.value)}");
@@ -51,7 +54,9 @@ export function addImports(files: Files, icons: string[]): Files {
       ["lucide-react", icons.filter((name) => !KIT.includes(name) && new RegExp(`<${name}[\\s/>]`).test(code) && !known(code, name))],
     ];
     const types = KIT_TYPES.filter((name) => new RegExp(`(?:: |<|as )${name}\\b`).test(code) && !known(code, name));
+    const common = shared.filter((name) => new RegExp(`(?<![.\\w"'])${name}\\b(?!["':])`).test(code) && !known(code, name));
     const extra = [
+      ...(common.length && path !== SHARED ? [`import { ${common.join(", ")} } from "${path.startsWith("src/components/") ? "./shared" : path === "src/app.config.tsx" ? "./components/shared" : "../components/shared"}";`] : []),
       ...(/\bReact\./.test(code) && !/import[^;]*\bReact\b/.test(code) ? ['import * as React from "react";'] : []),
       ...(types.length ? [`import type { ${types.join(", ")} } from "@maya/kit";`] : []),
     ];

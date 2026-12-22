@@ -31,6 +31,9 @@
 - One inkling run called finish without writing, so finish is refused until something is written.
 - RecordBook, examples matched to the plan and spelled-out prop values cut super's expense app from 104s and 23 errors to 31s and 3.
 
+## First builds write pages at once (2026-12-22)
+One agent writing a five-file app took 417s, nearly all of it waiting for the model: 134s for the settings file, up to 140s of silence before a page and 45s to say it had finished. Now MAYA writes the settings, one call writes shared types and data, and all pages are written at once. A second model starts after 15s of no result and the first to finish wins. Writing took 80s (tuition, 4 pages), 134s (quiz, 4) and 72s (khata, 3). Edits still use one agent.
+
 ## Environment
 - Dev port is 4000.
 - Convex runs as a local deployment. app-maya's Convex URL and deploy key are deliberately not copied.

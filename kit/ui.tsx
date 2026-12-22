@@ -1,6 +1,6 @@
 // MAYA Kit primitives, adapted from shadcn/ui (MIT) without Radix.
 import { clsx as cx, type ClassValue } from "clsx";
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 
 export { cx, type ClassValue };
 
@@ -17,8 +17,10 @@ const BUTTON = {
 };
 const SIZE = { sm: "h-8 px-3 text-sm", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-base" };
 
-export function Button({ variant = "primary", size = "md", className, type = "button", icon, children, ...props }: ComponentProps<"button"> & { variant?: keyof typeof BUTTON | (string & {}); size?: keyof typeof SIZE; icon?: ReactNode }) {
-  return <button type={type} className={cx("inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium transition focus-visible:ring-3 focus-visible:ring-brand/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50", BUTTON[variant as keyof typeof BUTTON] ?? BUTTON.ghost, SIZE[size], className)} {...props}>{icon}{children}</button>;
+export function Button({ variant = "primary", size = "md", className, type = "button", icon, asChild, children, ...props }: ComponentProps<"button"> & { asChild?: boolean; variant?: keyof typeof BUTTON | (string & {}); size?: keyof typeof SIZE; icon?: ReactNode }) {
+  const look = cx("inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium transition focus-visible:ring-3 focus-visible:ring-brand/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50", BUTTON[variant as keyof typeof BUTTON] ?? BUTTON.ghost, SIZE[size], className);
+  if (asChild && isValidElement(children)) return cloneElement(children as ReactElement<{ className?: string }>, { className: look });
+  return <button type={type} className={look} {...props}>{icon}{children}</button>;
 }
 
 export function Card({ title, description, className, children }: { title?: ReactNode; description?: ReactNode; className?: string; children?: ReactNode }) {

@@ -44,7 +44,7 @@ const signOut = async () => {
   location.assign(location.pathname);
 };
 
-export function useMember() {
+export function useMember(): { member: { name: string } | null; loading: boolean; signIn: () => void; signOut: () => Promise<void> } {
   const current = useSyncExternalStore(subscribe, () => state, () => state);
   return { ...current, signIn, signOut };
 }
